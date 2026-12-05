@@ -26,10 +26,10 @@ const narration = {
   aligned: ['五组同时对齐', '交界都落在剪切线上。上弹子留在外壳，下弹子随锁芯转动。'],
   turning: ['施加扭矩', '扭矩是让物体转动的作用。剪切线上没有弹子挡住，扭动钥匙就能带动锁芯。'],
   unlocked: ['锁芯已解锁', '五组弹子对齐后，扭矩带动内锁芯转过了一个角度。'],
-  complete: ['锁芯已解锁', '五组弹子对齐后，扭矩带动内锁芯转过了一个角度。'],
 } as const
 
-type Phase = keyof typeof narration
+type Phase = keyof typeof narration | 'complete'
+const narrationSteps = Object.entries(narration)
 
 // Each tooth meets its pin at the same endpoint used by the experiment view.
 const keyDrop = Math.max(...TRAVEL) + 4
@@ -64,7 +64,8 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
   const aligned = raised && phase !== 'lifting'
   const turning = phase === 'turning'
   const unlocked = phase === 'unlocked' || phase === 'complete'
-  const [title, description] = narration[phase]
+  const narrationPhase = unlocked ? 'unlocked' : phase
+  const narrationIndex = narrationSteps.findIndex(([step]) => step === narrationPhase)
 
   function startPlayback() {
     if (playing) return
@@ -185,10 +186,14 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
           </figure>
         </div>
 
-        <div className="key-demo__narration" role="status" aria-atomic="true">
-          <strong>{title}</strong>
-          <span>{description}</span>
-        </div>
+        <ol className="key-demo__narration" role="list" aria-label="演示讲解" aria-live="polite" aria-relevant="additions">
+          {narrationSteps.slice(0, narrationIndex + 1).map(([step, [title, description]]) => (
+            <li key={step} aria-current={step === narrationPhase ? 'step' : undefined}>
+              <strong>{title}</strong>
+              <span>{description}</span>
+            </li>
+          ))}
+        </ol>
 
         <footer className="key-demo__footer">
           <p>有钥匙时，5 组弹子同时对齐；没钥匙时，我们只能用一根探针每次顶 1 根——怎么让顶好的弹子不掉下来？</p>
