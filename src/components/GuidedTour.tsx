@@ -42,9 +42,9 @@ export function GuidedTour({ onExplore }: { onExplore: () => void }) {
           <figcaption>{inside ? '侧面剖开看 · 蓝线是内锁芯与外壳的分界' : '从正面看 · 中间的圆筒会随钥匙转动'}</figcaption>
         </figure>
         <div key={'action'+inside} className="tour-page">
-          <p>{inside ? '钥匙从下方伸进来，会把这些小柱子托起来。先看看它们升到哪里，锁芯就能转。等熟悉了这幅图，我们再比较两把模型锁，看看孔的位置稍微偏一点，会不会改变小柱子碰到孔壁的先后。' : '试着让锁壳变透明，从侧面看看钥匙孔上方藏着什么。'}</p>
+          <p>{inside ? '接下来沿小柱子往下看，比较两个样本：把其中一个孔移近一点，哪一列会先碰到孔壁？你可以在同一个窗口测出两次距离。' : '试着让锁壳变透明，从侧面看看钥匙孔上方藏着什么。'}</p>
           <div className="tour-actions">
-            <button type="button" className="tour-primary" onClick={inside ? onExplore : turnPage}>{inside ? '去实验台插入钥匙' : '透过锁壳看一眼'} →</button>
+            <button type="button" className="tour-primary" onClick={inside ? onExplore : turnPage}>{inside ? '比较两把模型锁' : '透过锁壳看一眼'} →</button>
             <button type="button" className="tour-link" onClick={inside ? turnPage : onExplore}>{inside ? '回看正面' : '直接去实验台'}</button>
           </div>
         </div>

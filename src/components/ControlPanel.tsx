@@ -392,7 +392,7 @@ function SegmentGauge({ value, color, time }: { value: number; color: string; ti
   )
 }
 
-function getResistance(state: LockState, pressure: number): number {
+export function getResistance(state: LockState, pressure: number): number {
   const pin = state.pins[state.selectedPin - 1]
   if (!pin) return 0
   if (state.unlocked) return 2

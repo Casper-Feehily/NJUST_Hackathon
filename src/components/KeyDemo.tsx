@@ -106,7 +106,7 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
       <div className="key-demo__layout">
         <header className="key-demo__intro">
           <div className="key-demo__intro-copy">
-            <p>第 0 关 · 原理演示</p>
+            <p>自由实验室 · 钥匙演示</p>
             <h1 id={`${id}-heading`}>钥匙为什么能转动锁芯？</h1>
             <p>{phase === 'complete' ? '五处接缝对齐，钥匙就能带动锁芯。你已经认识了这五列弹子。可它们各自待的孔，加工时可能稍微偏一点。这点差别，会让某一列比其他列更早碰到孔壁吗？' : '这段演示帮你认出锁芯能转的那一刻。点「插入钥匙」，盯住银色与金色的接缝：圆筒转动之前，五处接缝在哪里？'}</p>
           </div>
@@ -115,7 +115,7 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
               {phase === 'complete' ? '重播演示' : playing ? '演示中…' : '插入钥匙'}
             </button>
             <button type="button" className={phase === 'complete' ? 'primary-button' : 'secondary-button'} onClick={startExperiment}>
-              放大一列，看看弹子装在哪里 <span aria-hidden="true">→</span>
+              回到间隙实验 <span aria-hidden="true">→</span>
             </button>
           </div>
         </header>
@@ -191,7 +191,7 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
         </ol>
 
         <footer className="key-demo__footer">
-          <p>刚才看的是弹子上下升起。接下来沿着一列往下看：弹子与周围的金属之间，还留着多大的空隙？认清这个距离，再比较两把锁。</p>
+          <p>钥匙同时托起五列弹子。切换到「探针与阻力」，可以在同一侧视角观察虚拟探针如何作用于单独一列。</p>
         </footer>
       </div>
     </main>
