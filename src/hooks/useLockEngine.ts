@@ -15,7 +15,6 @@ import { soundEngine } from '../audio/SoundEngine'
 
 interface UseLockEngineOptions {
   stage: number
-  paused?: boolean
   onComplete?: (stage: number) => void
 }
 
@@ -27,7 +26,7 @@ export interface PinLesson {
 const DEADLOCK_DISCOVERY_SECONDS = 1.5
 const SET_LESSON_MS = 7000
 
-export function useLockEngine({ stage, paused = false, onComplete }: UseLockEngineOptions) {
+export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
   const config = STAGE_CONFIGS[Math.max(1, stage) - 1]
   const [state, setState] = useState<LockState>(() => createLock(config))
   const [preparedStage, setPreparedStage] = useState(stage)
@@ -77,13 +76,6 @@ export function useLockEngine({ stage, paused = false, onComplete }: UseLockEngi
 
   useEffect(() => {
     if (stage === 0) return
-    if (paused) {
-      targetPressure.current = 0
-      pressure.current = 0
-      wasPressing.current = false
-      setProbeActive(false)
-      return
-    }
 
     let frame = 0
     let previous = performance.now()
@@ -144,7 +136,7 @@ export function useLockEngine({ stage, paused = false, onComplete }: UseLockEngi
       running = false
       cancelAnimationFrame(frame)
     }
-  }, [stage, paused])
+  }, [stage])
 
   const setTorque = useCallback(
     (value: number) => {

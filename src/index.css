@@ -202,7 +202,7 @@ input:focus-visible,
   letter-spacing: 1.5px;
 }
 
-.brand-copy .brand-title {
+.brand-copy h1 {
   margin: 0;
   color: #ecf9ff;
   font-family: "DIN Alternate", "Avenir Next Condensed", "PingFang SC", sans-serif;
@@ -213,7 +213,7 @@ input:focus-visible,
   white-space: nowrap;
 }
 
-.brand-copy .brand-title span {
+.brand-copy h1 span {
   color: var(--cyan);
   font-weight: 500;
 }
@@ -2674,7 +2674,7 @@ input:focus-visible,
     display: none;
   }
 
-  .brand-copy .brand-title {
+  .brand-copy h1 {
     font-size: 16px;
   }
 
@@ -2803,7 +2803,7 @@ input:focus-visible,
     height: 35px;
   }
 
-  .brand-lockup .brand-copy .brand-title {
+  .brand-lockup .brand-copy h1 {
     font-size: clamp(12px, 4vw, 16px);
     white-space: normal;
   }
@@ -2896,7 +2896,7 @@ input:focus-visible,
 }
 
 @media (max-height: 700px) {
-  .brand-copy .brand-title {
+  .brand-copy h1 {
     font-size: 15px;
   }
 

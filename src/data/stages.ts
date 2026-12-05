@@ -30,10 +30,10 @@ export const STAGES: StageMeta[] = [
   {
     id: 2,
     code: '02',
-    title: '制造偏差',
+    title: '现实公差',
     english: 'REAL TOLERANCE',
-    badge: '30 μm 示意档',
-    short: '观察微米级错位如何改变接触先后',
+    badge: '±30 μm',
+    short: '微米错位把五维死局压成一条队列',
     color: '#ffc857',
   },
   {
