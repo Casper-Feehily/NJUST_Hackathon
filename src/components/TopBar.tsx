@@ -10,11 +10,12 @@ interface TopBarProps {
   muted: boolean
   onStage: (stage: number) => void
   onOpenPrinciple: () => void
+  studyLimit?: number
   studyLabels?: string[][]
   onToggleMute?: () => void
 }
 
-export function TopBar({ stage, blind, state, completed, muted, studyLabels, onStage, onOpenPrinciple, onToggleMute }: TopBarProps) {
+export function TopBar({ stage, blind, state, completed, muted, studyLimit, studyLabels, onStage, onOpenPrinciple, onToggleMute }: TopBarProps) {
   const live = state ? liveObservation(stage, state, blind) : '观察钥匙如何同时对齐五组弹子。'
 
   return (
@@ -32,6 +33,7 @@ export function TopBar({ stage, blind, state, completed, muted, studyLabels, onS
                 key={item.id}
                 type="button"
                 className={`stage-tab ${isActive ? 'is-active' : ''} ${isComplete ? 'is-complete' : ''}`}
+                disabled={studyLimit !== undefined && item.id > studyLimit}
                 onClick={() => onStage(item.id)}
                 style={{ '--stage-color': item.color } as React.CSSProperties}
                 aria-current={isActive ? 'step' : undefined}

@@ -19,3 +19,20 @@
 .study-free {position:relative;align-self:flex-end;background:transparent;border:0;color:#a6c9d9;text-decoration:underline;padding:7px 15px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.study-column circle{transition:none}.study-sheet{animation:none}}
 .study-host {min-height:0}.study-host>.app-shell {height:100%}
+.stage-tab:disabled {opacity:.52;cursor:default}
+.study-sheet .study-scale {margin:10px 0 0;font-size:.8em}
+.study-figure.anatomy {display:grid;grid-template-columns:minmax(140px,1fr) 2fr;gap:16px;align-items:center}
+.study-figure.anatomy figcaption {display:grid;gap:8px;font-weight:400}
+.anatomy b {color:#87e3e5}
+.bore-drawing {width:100%;display:block}
+.bore-moving {transition:transform .48s ease-out}
+.study-slider {display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:#102735;border:1px solid #315666;padding:12px 16px}
+.study-slider output {font-variant-numeric:tabular-nums;color:#91e3e7}
+.study-slider input {grid-column:1/-1;width:100%;accent-color:#70d1d9}
+.reading-list {padding:0;list-style:none;margin:16px 0}
+.reading-list li {display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;border-bottom:1px solid #294450;padding:8px 0}
+.study-sheet button:disabled {opacity:.55;cursor:default}
+@media(max-width:600px){.study-figure.anatomy{grid-template-columns:1fr}.anatomy .bore-drawing{max-height:130px}}
+@media(prefers-reduced-motion:reduce){.bore-moving {transition:none}}
+.anatomy-pair {display:grid;justify-items:center;gap:4px}.anatomy-pair svg {max-height:140px;width:100%}
+.study-estimate {display:flex;gap:8px;align-items:center;margin:8px 0}.study-estimate input {width:5em;padding:4px 6px;background:#091a27;color:#e1f2f8;border:1px solid #508297}

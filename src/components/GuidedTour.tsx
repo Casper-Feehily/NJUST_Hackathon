@@ -21,7 +21,7 @@ export function GuidedTour({ onExplore }: { onExplore: () => void }) {
       <article className="tour-card" aria-labelledby="tour-title">
         <div key={String(inside)} className="tour-page">
           <h1 id="tour-title" tabIndex={-1} ref={heading}>{inside ? '钥匙孔上方，排着五列小柱子' : '转动钥匙时，锁芯里发生了什么？'}</h1>
-          <p className="tour-lead">{inside ? '这些小柱子叫弹子，每一列都装在自己的孔里。顺着蓝色虚线看过去，现在穿过这条线的是银色的一段。' : '把钥匙插进门锁，轻轻一转，门就开了。这个动作很熟悉，可钥匙伸进锁里的那一截，我们平时看不见。'}</p>
+          <p className="tour-lead">{inside ? '这些小柱子叫弹子。仔细看每列两边的青色细线：它们勾出金属里一条窄窄的圆柱形通道，小柱子可以沿着它上下移动。顺着蓝色虚线看过去，现在穿过这条线的是银色的一段。' : '把钥匙插进门锁，轻轻一转，门就开了。这个动作很熟悉，可钥匙伸进锁里的那一截，我们平时看不见。'}</p>
         </div>
         <figure className="tour-figure tour-cutaway">
           <svg viewBox="0 0 360 155" role="img" aria-label={inside ? '五列弹子穿过蓝色分界线，银色和金色的接缝位于线下方' : '锁壳正面，中央是圆形锁芯和钥匙孔'}>
@@ -29,7 +29,7 @@ export function GuidedTour({ onExplore }: { onExplore: () => void }) {
               <rect x="36" y="18" width="288" height="111" rx="12" fill="#204255"/>
               {[81,130,179,228,277].map((x,i) => {
                 const joint = [89,102,83,97,91][i]
-                return <g key={x}><rect x={x-9} y="29" width="18" height={joint-29} rx="4" fill="#abc7d3"/><rect x={x-9} y={joint+2} width="18" height={120-joint} rx="3" fill="#edc681"/></g>
+                return <g key={x}><rect x={x-15} y="24" width="30" height="100" rx="3" fill="#07151d" stroke="#71d9dd"/><rect x={x-9} y="29" width="18" height={joint-29} rx="4" fill="#abc7d3"/><rect x={x-9} y={joint+2} width="18" height={120-joint} rx="3" fill="#edc681"/></g>
               })}
               <path d="M27 74H333" stroke="#59dfff" strokeWidth="3" strokeDasharray="6 4"/>
             </g>

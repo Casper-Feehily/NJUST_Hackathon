@@ -115,7 +115,7 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
               {phase === 'complete' ? '重播演示' : playing ? '演示中…' : '插入钥匙'}
             </button>
             <button type="button" className={phase === 'complete' ? 'primary-button' : 'secondary-button'} onClick={startExperiment}>
-              第 1 关 · 观察孔位整齐的锁 <span aria-hidden="true">→</span>
+              放大一列，看看弹子装在哪里 <span aria-hidden="true">→</span>
             </button>
           </div>
         </header>
@@ -191,7 +191,7 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
         </ol>
 
         <footer className="key-demo__footer">
-          <p>接下来做一次对照：A 的孔位整齐，B 的孔位稍有偏差。用同样的方式轻转两把模型锁，在刚碰到孔壁时停下，数一数各有几列碰到了。两次的记录就是你判断的依据。</p>
+          <p>刚才看的是弹子上下升起。接下来沿着一列往下看：弹子与周围的金属之间，还留着多大的空隙？认清这个距离，再比较两把锁。</p>
         </footer>
       </div>
     </main>

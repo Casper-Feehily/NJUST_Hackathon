@@ -22,7 +22,7 @@ export default function App() {
   return advanced ? (
     <div className="tour-advanced">
       <button className="tour-return" type="button" onClick={() => freeStage === null ? setAdvanced(false) : setFreeStage(null)}>
-        {freeStage === null ? '← 返回开场' : '← 返回对照实验'}
+        {freeStage === null ? '← 返回开场' : '← 返回我的验证结果'}
       </button>
       <div className="study-host" hidden={freeStage !== null}><ContactStudy onFree={setFreeStage} /></div>
       {freeStage !== null && <LabApp initialStage={freeStage} />}
@@ -35,6 +35,7 @@ function LabApp({ initialStage }: { initialStage: number }) {
   const [reviewOpen, setReviewOpen] = useState(false)
   const [offsetAnswer, setOffsetAnswer] = useState<boolean | null>(null)
   const [soundSamples, setSoundSamples] = useState<Set<BlindSound>>(() => new Set())
+  const [reference, setReference] = useState<{ pin: number; tolerance: number; offset: number } | null>(null)
   const [foundColumn, setFoundColumn] = useState(false)
   const [showMicroscope, setShowMicroscope] = useState(initialStage === 2 || initialStage === 3)
   const [blind, setBlind] = useState(initialStage === 4)
@@ -151,6 +152,7 @@ function LabApp({ initialStage }: { initialStage: number }) {
     setOffsetAnswer(null)
     setSoundSamples(new Set())
     setShowMicroscope(nextStage === 2 || nextStage === 3)
+    setReference(null)
     setStage(nextStage)
   }
 
@@ -182,7 +184,6 @@ function LabApp({ initialStage }: { initialStage: number }) {
     if (stage < 4) changeStage(stage + 1)
   }
 
-  const changedTolerance = engine.stageReady && engine.state.tolerance !== 30
   const finishObservation = () => {
     markCompleted(stage)
     if (stage < 4) changeStage(stage + 1)
@@ -206,8 +207,12 @@ function LabApp({ initialStage }: { initialStage: number }) {
       return '上一关的五个孔都没有偏移。这次看显微镜中 01、02 旁的数字：正号表示向右偏，负号表示向左偏。两个孔朝同一边偏了吗？'
     }
     if (stage === 3) {
-      if (changedTolerance) return `当前档位是 ${engine.state.tolerance} μm，01 号孔的偏差从 +26 μm 变为 ${engine.state.offsets[0]} μm。比较两次数值离零有多远，就知道孔偏移了多少。下一关换用声音观察状态。`
-      return '先记住显微镜中 01 号孔的读数（+26 μm）。到控制台「工程师沙盒」移动「机床公差」滑块，再看同一个孔。μm 是微米，1000 微米等于 1 毫米。'
+      if (reference) {
+        const current = engine.state.offsets[reference.pin - 1]
+        return `追踪第 ${reference.pin} 列。记录时，公差档位 ${reference.tolerance} μm，孔心偏移 ${reference.offset} μm；当前档位 ${engine.state.tolerance} μm，同一孔心偏移 ${current} μm。比较两次读数离零的距离，判断孔心是靠近还是远离了设计位置。`
+      }
+      return '前面只移动一个孔。这里用「机床公差」同时改变五个孔的偏移量。先在侧视图选一列，记下它的孔位，再到控制台「工程师沙盒」改变档位，检查同一个孔发生了什么。显微镜中的正负号表示偏移方向。'
+
     }
     if (reviewOpen) return '实验小结：孔位整齐时，五列同时接触孔壁；孔位稍有偏差，接触就有先后。显微镜显示孔偏在哪里，声音与阻力提示零件的状态何时改变。'
     if (soundSamples.size >= 2) return '你已经比较了两种状态的示例。每个声音按钮下面都写着对应的阻力变化。点「完成观察」回顾这次实验的发现。'
@@ -249,7 +254,7 @@ function LabApp({ initialStage }: { initialStage: number }) {
                 <button type="button" onClick={() => setOffsetAnswer(true)}>朝相反方向</button>
               </>}
               {stage === 2 && offsetAnswer === true && <button type="button" onClick={finishObservation}>第 3 关 · 自己改变偏差 →</button>}
-              {stage === 3 && changedTolerance && <button type="button" onClick={finishObservation}>第 4 关 · 换用声音观察 →</button>}
+              {stage === 3 && <button type="button" onClick={() => setReference({ pin: engine.state.selectedPin, tolerance: engine.state.tolerance, offset: engine.state.offsets[engine.state.selectedPin - 1] })}>记下当前第 {engine.state.selectedPin} 列的孔位</button>}
               {stage === 4 && soundSamples.size >= 2 && !reviewOpen && <button type="button" onClick={finishObservation}>完成观察 · 看实验小结</button>}
               {!isBlind && <button type="button" aria-expanded={showMicroscope} onClick={() => setShowMicroscope(current => !current)}>{showMicroscope ? '收起显微镜' : '展开显微镜（俯视图）'}</button>}
             </div>
@@ -284,7 +289,7 @@ function LabApp({ initialStage }: { initialStage: number }) {
             onSpool={engine.toggleSpool}
             onToggleBlind={() => setBlind((current) => !current)}
             onPreviewSound={playBlindSound}
-            onReset={() => { setFoundColumn(false); setReviewOpen(false); setOffsetAnswer(null); setSoundSamples(new Set()); engine.reset() }}
+            onReset={() => { setReference(null); setFoundColumn(false); setReviewOpen(false); setOffsetAnswer(null); setSoundSamples(new Set()); engine.reset() }}
             onExplain={openComparison}
             highlightExplanation={engine.deadlockDiscovered}
           />
