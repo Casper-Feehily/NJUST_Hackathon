@@ -42,6 +42,10 @@ export function GuidedTour({ onExplore }: { onExplore: () => void }) {
           <figcaption>{inside ? '侧面剖开看 · 蓝线是内锁芯与外壳的分界' : '从正面看 · 中间的圆筒会随钥匙转动'}</figcaption>
         </figure>
         <div key={'action'+inside} className="tour-page">
+          {inside ? <>
+            <p className="tour-bridge"><strong>为什么锁匠用两根小棍也能开锁？</strong> 一根让锁芯有转动的趋势，另一根叫探针，一次只作用于一组弹子。</p>
+            <p>钥匙能让五组弹子的接缝同时对齐。探针一次只能顶一组，为什么最后五组还是能到位？</p>
+          </> : <p className="tour-bridge">钥匙上高低不同的齿，会把锁里的五组小柱子托到各自的高度。五组上下两段的接缝同时对齐锁芯与外壳的分界时，锁芯就能跟着钥匙转动。</p>}
           <p>{inside ? '接下来沿小柱子往下看，比较两个样本：把其中一个孔移近一点，哪一列会先碰到孔壁？你可以在同一个窗口测出两次距离。' : '试着让锁壳变透明，从侧面看看钥匙孔上方藏着什么。'}</p>
           <div className="tour-actions">
             <button type="button" className="tour-primary" onClick={inside ? onExplore : turnPage}>{inside ? '比较两把模型锁' : '透过锁壳看一眼'} →</button>
