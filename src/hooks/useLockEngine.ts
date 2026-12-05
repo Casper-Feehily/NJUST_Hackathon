@@ -18,11 +18,16 @@ interface UseLockEngineOptions {
   onComplete?: (stage: number) => void
 }
 
+const DEADLOCK_DISCOVERY_SECONDS = 1.5
+
 export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
-  const [state, setState] = useState<LockState>(() => createLock(STAGE_CONFIGS[stage - 1]))
+  const config = STAGE_CONFIGS[Math.max(1, stage) - 1]
+  const [state, setState] = useState<LockState>(() => createLock(config))
+  const [deadlockDiscovered, setDeadlockDiscovered] = useState(false)
   const stateRef = useRef(state)
   const targetPressure = useRef(0)
   const pressure = useRef(0)
+  const deadlockAttemptTime = useRef(0)
   const wasPressing = useRef(false)
   const completionRef = useRef(false)
   const onCompleteRef = useRef(onComplete)
@@ -33,16 +38,23 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
     setState(next)
   }, [])
 
-  useEffect(() => {
-    const next = createLock(STAGE_CONFIGS[stage - 1])
+  const resetEngine = useCallback(() => {
     targetPressure.current = 0
     pressure.current = 0
+    deadlockAttemptTime.current = 0
+    setDeadlockDiscovered(false)
     wasPressing.current = false
     completionRef.current = false
-    commit(next)
-  }, [stage, commit])
+    commit(createLock(config))
+  }, [config, commit])
 
   useEffect(() => {
+    resetEngine()
+  }, [stage, resetEngine])
+
+  useEffect(() => {
+    if (stage === 0) return
+
     let frame = 0
     let previous = performance.now()
     let running = true
@@ -66,6 +78,20 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
       stateRef.current = result.state
       setState(result.state)
       handleEvents(result.events)
+
+      // The slight elastic movement still counts as a blocked attempt.
+      if (
+        stage === 1 &&
+        deadlockAttemptTime.current < DEADLOCK_DISCOVERY_SECONDS &&
+        target > 0 &&
+        !document.hidden &&
+        result.state.pins.every((pin) => pin.state === 'binding')
+      ) {
+        deadlockAttemptTime.current += elapsed
+        if (deadlockAttemptTime.current >= DEADLOCK_DISCOVERY_SECONDS) {
+          setDeadlockDiscovered(true)
+        }
+      }
 
       if (result.state.unlocked && !completionRef.current) {
         completionRef.current = true
@@ -124,16 +150,13 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
   )
 
   const reset = useCallback(() => {
-    const fresh = createLock(STAGE_CONFIGS[stage - 1])
-    targetPressure.current = 0
-    pressure.current = 0
-    completionRef.current = false
-    commit(fresh)
+    resetEngine()
     soundEngine.springTick()
-  }, [commit, stage])
+  }, [resetEngine])
 
   return {
     state,
+    deadlockDiscovered,
     pressure: pressure.current,
     queue: getQueue(state),
     setTorque,

@@ -1,6 +1,10 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import type { LockState, PinModel } from '../core/lock'
 import { PIN_STATE_LABEL, stateColor } from '../data/stages'
+import {
+  DRIVER_HEIGHT, PIN_REST_BOTTOM, PIN_X, SHEAR_Y, TRAVEL, XrayDriverPin, XrayFrame, XrayLowerPin,
+  XrayPinChannel, XrayShearLine, XraySpring,
+} from './XrayArtwork'
 
 interface XrayViewProps {
   state: LockState
@@ -9,13 +13,12 @@ interface XrayViewProps {
   onSelectPin: (id: number) => void
   onPressure: (value: number) => void
   onRelease: () => void
+  onExplainDeadlock?: () => void
 }
 
-const PIN_X = [150, 320, 490, 660, 830]
-const SHEAR_Y = 250
-const TRAVEL = [58, 75, 64, 82, 61]
+const DEADLOCK_OBSERVATION = '发现了吗？5 根弹子同时卡住，谁也先到不了剪切线。'
 
-export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRelease }: XrayViewProps) {
+export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRelease, onExplainDeadlock }: XrayViewProps) {
   const svgWrapRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<{ pointerId: number; startY: number } | null>(null)
   const selected = state.pins[state.selectedPin - 1]
@@ -91,84 +94,8 @@ export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRe
         aria-label="锁芯 X 光剖面。左右移动选择弹子，向上拖动施加推力。"
       >
         <svg className="xray-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet">
-          <defs>
-            <linearGradient id="bodySteel" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#0b1825" />
-              <stop offset=".52" stopColor="#142c3e" />
-              <stop offset="1" stopColor="#07111b" />
-            </linearGradient>
-            <linearGradient id="plugSteel" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#19394c" />
-              <stop offset=".45" stopColor="#102737" />
-              <stop offset="1" stopColor="#071521" />
-            </linearGradient>
-            <linearGradient id="driverMetal" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#31566c" />
-              <stop offset=".22" stopColor="#8db6c5" />
-              <stop offset=".43" stopColor="#e0f7fb" />
-              <stop offset=".62" stopColor="#7ca7b8" />
-              <stop offset="1" stopColor="#223f52" />
-            </linearGradient>
-            <linearGradient id="keyMetal" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#614722" />
-              <stop offset=".27" stopColor="#c7a462" />
-              <stop offset=".5" stopColor="#f5e1a7" />
-              <stop offset=".72" stopColor="#b58a48" />
-              <stop offset="1" stopColor="#51381b" />
-            </linearGradient>
-            <linearGradient id="pickMetal" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#247c91" />
-              <stop offset=".5" stopColor="#c9fbff" />
-              <stop offset="1" stopColor="#1e687c" />
-            </linearGradient>
-            <pattern id="xrayGrid" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#42bad8" strokeOpacity=".06" strokeWidth=".7" />
-            </pattern>
-            <filter id="xrayGlow" x="-80%" y="-80%" width="260%" height="260%">
-              <feGaussianBlur stdDeviation="5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-            <filter id="softGlow" x="-100%" y="-100%" width="300%" height="300%">
-              <feGaussianBlur stdDeviation="8" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-            <clipPath id="bodyClip">
-              <rect x="42" y="26" width="916" height="440" rx="18" />
-            </clipPath>
-          </defs>
-
-          <rect width="1000" height="500" fill="#050d16" />
-          <rect width="1000" height="500" fill="url(#xrayGrid)" />
-
-          <g clipPath="url(#bodyClip)">
-            <rect x="42" y="26" width="916" height="440" rx="18" fill="url(#bodySteel)" />
-            <rect x="64" y="250" width="872" height="216" fill="url(#plugSteel)" />
-            <rect x="64" y="250" width="872" height="9" fill="#06131d" fillOpacity=".55" />
-
-            <g opacity=".4">
-              {Array.from({ length: 13 }).map((_, index) => (
-                <line
-                  key={index}
-                  x1="0"
-                  y1={38 + index * 34}
-                  x2="1000"
-                  y2={38 + index * 34}
-                  stroke="#407e95"
-                  strokeOpacity=".16"
-                  strokeWidth=".65"
-                />
-              ))}
-            </g>
-
-            <line x1="42" y1={SHEAR_Y} x2="958" y2={SHEAR_Y} stroke="#4ed9ff" strokeWidth="1.2" strokeOpacity=".45" />
-            <line x1="42" y1={SHEAR_Y} x2="958" y2={SHEAR_Y} stroke="#4ed9ff" strokeWidth="5" strokeOpacity=".06" />
-            <text x="72" y={SHEAR_Y - 8} fill="#68c3dc" fontSize="9" letterSpacing="2">SHEAR LINE / 剪切线</text>
+          <XrayFrame>
+            <XrayShearLine />
 
             {state.pins.map((pin, index) => (
               <PinColumn
@@ -188,10 +115,7 @@ export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRe
               travel={TRAVEL[state.selectedPin - 1]}
               pressure={pressure}
             />
-          </g>
-
-          <rect x="42" y="26" width="916" height="440" rx="18" fill="none" stroke="#2b5368" strokeWidth="1.4" />
-          <rect x="49" y="33" width="902" height="426" rx="14" fill="none" stroke="#4ed9ff" strokeOpacity=".08" />
+          </XrayFrame>
 
           <text x="62" y="474" fill="#5b8397" fontSize="9" letterSpacing="2">KEYWAY BED · PICK CHANNEL</text>
           <text x="938" y="474" fill="#5b8397" fontSize="9" letterSpacing="2" textAnchor="end">TORQUE {(state.torque).toFixed(0)}%</text>
@@ -233,6 +157,18 @@ export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRe
           </div>
         )}
       </div>
+
+      <div className="sr-only" role="status">
+        {onExplainDeadlock ? DEADLOCK_OBSERVATION : ''}
+      </div>
+      {onExplainDeadlock && (
+        <div className="experiment-discovery">
+          <p>{DEADLOCK_OBSERVATION}</p>
+          <button type="button" onClick={onExplainDeadlock} aria-haspopup="dialog">
+            点这里看为什么 <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      )}
     </section>
   )
 }
@@ -254,13 +190,9 @@ function PinColumn({
 }) {
   const color = stateColor(pin.state)
   const gapY = pin.state === 'set' ? SHEAR_Y : SHEAR_Y + travel * (1 - pin.lift)
-  const driverHeight = 94
-  const driverTop = gapY - driverHeight
-  const driverBottom = gapY
+  const driverTop = gapY - DRIVER_HEIGHT
   const keyTop = gapY + 4
-  const keyBottom = 450 - pin.lift * travel
-  const springStart = 47
-  const springEnd = Math.max(springStart + 14, driverTop - 8)
+  const keyBottom = PIN_REST_BOTTOM - pin.lift * travel
   const isBinding = pin.state === 'binding'
   const isJammed = pin.state === 'jammed'
   const isSet = pin.state === 'set'
@@ -270,8 +202,7 @@ function PinColumn({
 
   return (
     <g>
-      <rect x={x - 39} y="36" width="78" height="424" rx="15" fill="#030b12" stroke="#183a4c" strokeWidth="1" />
-      <rect x={x - 31} y="42" width="62" height="412" rx="11" fill="#06131e" stroke={color} strokeOpacity=".13" />
+      <XrayPinChannel x={x} color={color} />
 
       {selected && (
         <rect
@@ -288,42 +219,37 @@ function PinColumn({
         />
       )}
 
-      <path d={springPath(x, springStart, springEnd, 11)} fill="none" stroke="#8ba9b7" strokeWidth="2" strokeOpacity=".75" />
-      <rect x={x - 23} y="43" width="46" height="5" rx="2.5" fill="#5d7888" />
+      <XraySpring x={x} endY={driverTop - 8} />
       <circle cx={x} cy={driverTop + 5} r="5.5" fill="#264254" stroke="#7b9cab" strokeWidth="1" />
 
       <g transform={`translate(${wobble} 0)`}>
         {pin.isSpool ? (
-          <path
-            d={spoolPath(x, driverTop, driverHeight)}
-            fill="url(#driverMetal)"
-            stroke={color}
-            strokeWidth={isBinding || isFalseSet ? 2 : 1}
-            filter={isFalseSet ? 'url(#xrayGlow)' : undefined}
-          />
+          <>
+            <path
+              d={spoolPath(x, driverTop, DRIVER_HEIGHT)}
+              fill="url(#driverMetal)"
+              stroke={color}
+              strokeWidth={isBinding || isFalseSet ? 2 : 1}
+              filter={isFalseSet ? 'url(#xrayGlow)' : undefined}
+            />
+            <line x1={x - 5} y1={driverTop + 7} x2={x - 5} y2={gapY - 7} stroke="#effdff" strokeOpacity=".46" strokeWidth="1" />
+          </>
         ) : (
-          <rect
-            x={x - 13}
-            y={driverTop}
-            width="26"
-            height={driverHeight}
-            rx="6"
-            fill="url(#driverMetal)"
-            stroke={color}
-            strokeWidth={isBinding || isJammed ? 2 : 1}
-            filter={isBinding ? 'url(#softGlow)' : undefined}
+          <XrayDriverPin
+            x={x}
+            bottom={gapY}
+            color={color}
+            strong={isBinding || isJammed}
+            glow={isBinding}
           />
         )}
-        <line x1={x - 5} y1={driverTop + 7} x2={x - 5} y2={driverBottom - 7} stroke="#effdff" strokeOpacity=".46" strokeWidth="1" />
-
-        <path
-          d={`M ${x - 13} ${keyTop + 3} Q ${x - 15} ${keyBottom} ${x - 10} ${keyBottom} L ${x + 10} ${keyBottom} Q ${x + 15} ${keyBottom} ${x + 13} ${keyTop + 3} Z`}
-          fill="url(#keyMetal)"
-          stroke={color}
-          strokeWidth={isBinding ? 1.7 : 0.9}
-          opacity={0.92}
+        <XrayLowerPin
+          x={x}
+          top={keyTop + 3}
+          bottom={keyBottom}
+          color={color}
+          strong={isBinding}
         />
-        <line x1={x - 4} y1={keyTop + 9} x2={x - 4} y2={keyBottom - 5} stroke="#fff1c9" strokeOpacity=".42" strokeWidth="1" />
 
         {isSet && (
           <g filter="url(#xrayGlow)">
@@ -384,7 +310,7 @@ function PinColumn({
 }
 
 function Pick({ x, pin, travel, pressure }: { x: number; pin: PinModel; travel: number; pressure: number }) {
-  const keyBottom = 450 - pin.lift * travel
+  const keyBottom = PIN_REST_BOTTOM - pin.lift * travel
   const tipY = Math.min(478, keyBottom + 2)
   const lift = Math.round(pressure * 100)
   return (
@@ -399,20 +325,6 @@ function Pick({ x, pin, travel, pressure }: { x: number; pin: PinModel; travel: 
       </text>
     </g>
   )
-}
-
-function springPath(x: number, startY: number, endY: number, turns: number): string {
-  const height = endY - startY
-  if (height <= 0) return ''
-  const segment = height / (turns * 2)
-  let path = `M ${x} ${startY}`
-  for (let index = 0; index < turns * 2; index += 1) {
-    const y = startY + segment * (index + 0.5)
-    const dx = index % 2 === 0 ? 12 : -12
-    path += ` L ${x + dx} ${y}`
-  }
-  path += ` L ${x} ${endY}`
-  return path
 }
 
 function spoolPath(x: number, top: number, height: number): string {

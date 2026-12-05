@@ -17,6 +17,7 @@ interface ControlPanelProps {
   onToggleBlind: () => void
   onReset: () => void
   onExplain: () => void
+  highlightExplanation: boolean
 }
 
 export function ControlPanel({
@@ -34,6 +35,7 @@ export function ControlPanel({
   onToggleBlind,
   onReset,
   onExplain,
+  highlightExplanation,
 }: ControlPanelProps) {
   const selected = state.pins[state.selectedPin - 1]
   const resistance = getResistance(state, pressure)
@@ -200,20 +202,6 @@ export function ControlPanel({
           <p className="micro-hint">也可直接在 X 光视窗内向上拖动探针。数字键 1–5 切换弹子。</p>
         </section>
 
-        {stage === 1 && (
-          <section className="control-section theory-section">
-            <div className="theory-stamp">PARADOX / 00</div>
-            <h3>为什么绝对对称反而打不开？</h3>
-            <p>
-              当五根弹子的横向偏差完全相同，内锁芯偏转时会同时撞上所有弹子。每根都在分担载荷，也就没有一根先被孤立。
-            </p>
-            <button type="button" className="primary-button" onClick={onExplain}>
-              展开对称性破缺对比
-              <span>→</span>
-            </button>
-          </section>
-        )}
-
         {stage === 2 && (
           <section className="control-section queue-section">
             <div className="section-title">
@@ -326,6 +314,20 @@ export function ControlPanel({
           <span className="serial">UNIT ML-04 / ΔT {state.time.toFixed(1)}s</span>
         </div>
       </div>
+      {stage === 1 && (
+        <section className="theory-section">
+          <h3>为什么绝对对称反而打不开？</h3>
+          <button
+            type="button"
+            className={`primary-button ${highlightExplanation ? 'is-highlighted' : ''}`}
+            onClick={onExplain}
+            aria-haspopup="dialog"
+          >
+            展开对称性破缺对比
+            <span aria-hidden="true">→</span>
+          </button>
+        </section>
+      )}
     </aside>
   )
 }

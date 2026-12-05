@@ -9,8 +9,8 @@ interface CompletionOverlayProps {
 }
 
 export function CompletionOverlay({ stage, state, onNext, onClose }: CompletionOverlayProps) {
-  const meta = STAGES[stage - 1]
-  const next = STAGES[stage]
+  const meta = STAGES[stage]
+  const next = STAGES[stage + 1]
   const seconds = state.time.toFixed(1)
 
   return (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { soundEngine } from './audio/SoundEngine'
 import { CompletionOverlay } from './components/CompletionOverlay'
 import { ControlPanel } from './components/ControlPanel'
+import { KeyDemo } from './components/KeyDemo'
 import { MicroscopeView } from './components/MicroscopeView'
 import { PrincipleModal } from './components/PrincipleModal'
 import { TopBar } from './components/TopBar'
@@ -10,63 +11,70 @@ import { STAGES } from './data/stages'
 import { useLockEngine } from './hooks/useLockEngine'
 
 export default function App() {
-  const [stage, setStage] = useState(1)
+  const [stage, setStage] = useState(0)
   const [blind, setBlind] = useState(false)
   const [muted, setMuted] = useState(false)
   const [completed, setCompleted] = useState<Set<number>>(() => new Set())
-  const [principleOpen, setPrincipleOpen] = useState(false)
+  const [principle, setPrinciple] = useState<'handbook' | 'experiment' | null>(null)
   const [completionOpen, setCompletionOpen] = useState(false)
 
-  const handleComplete = useCallback((finishedStage: number) => {
+  const markCompleted = useCallback((finishedStage: number) => {
     setCompleted((current) => {
+      if (current.has(finishedStage)) return current
       const next = new Set(current)
       next.add(finishedStage)
       return next
     })
-    setCompletionOpen(true)
   }, [])
 
+  const handleComplete = useCallback((finishedStage: number) => {
+    markCompleted(finishedStage)
+    setCompletionOpen(true)
+  }, [markCompleted])
+
+  const completeDemo = useCallback(() => markCompleted(0), [markCompleted])
+
   const engine = useLockEngine({ stage, onComplete: handleComplete })
+  const { setPressure, release, selectPin } = engine
 
   useEffect(() => {
     soundEngine.setMuted(muted)
   }, [muted])
 
   useEffect(() => {
-    setBlind(stage === 4)
-    setPrincipleOpen(false)
-    setCompletionOpen(false)
-  }, [stage])
-
-  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (principleOpen || completionOpen) return
+      if (principle || completionOpen) return
       const target = event.target
       if (target instanceof Element && target.matches('input:not([type="range"]), textarea, select')) return
 
+      if (event.key.toLowerCase() === 'm' && !event.repeat) {
+        setMuted((current) => !current)
+      }
+      if (stage === 0) return
+
       if (event.code === 'Space') {
+        if (target instanceof Element && target.closest('button:focus-visible:not(.push-button), button[aria-haspopup="dialog"]')) return
         event.preventDefault()
-        if (!event.repeat) engine.setPressure(0.82)
+        if (!event.repeat) setPressure(0.82)
         return
       }
       const digit = Number(event.key)
       if (digit >= 1 && digit <= 5) {
-        engine.selectPin(digit)
-      }
-      if (event.key.toLowerCase() === 'm') {
-        setMuted((current) => !current)
+        selectPin(digit)
       }
     }
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code === 'Space') engine.release()
+      if (event.code === 'Space') release()
     }
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', release)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', release)
     }
-  }, [engine, principleOpen, completionOpen])
+  }, [stage, principle, completionOpen, setPressure, selectPin, release])
 
   useEffect(() => {
     const wakeAudio = () => {
@@ -77,17 +85,24 @@ export default function App() {
   }, [])
 
   const changeStage = (nextStage: number) => {
+    if (nextStage === stage) return
     void soundEngine.init()
+    release()
+    setBlind(nextStage === 4)
+    setPrinciple(null)
+    setCompletionOpen(false)
     setStage(nextStage)
   }
 
+  const openPrinciple = (source: 'handbook' | 'experiment') => {
+    release()
+    setPrinciple(source)
+  }
+
+  const openComparison = () => openPrinciple('experiment')
+
   const finishPrinciple = () => {
-    setCompleted((current) => {
-      const next = new Set(current)
-      next.add(1)
-      return next
-    })
-    setPrincipleOpen(false)
+    markCompleted(1)
     changeStage(2)
   }
 
@@ -96,7 +111,7 @@ export default function App() {
     if (stage < 4) changeStage(stage + 1)
   }
 
-  const stageMeta = STAGES[stage - 1]
+  const stageMeta = STAGES[stage]
   const isBlind = stage === 4 && blind
 
   return (
@@ -107,47 +122,60 @@ export default function App() {
 
       <TopBar
         stage={stage}
-        state={engine.state}
+        state={stage === 0 ? undefined : engine.state}
         completed={completed}
         muted={muted}
         onStage={changeStage}
+        onOpenPrinciple={() => openPrinciple('handbook')}
         onToggleMute={() => setMuted((current) => !current)}
       />
 
-      <main className="workspace">
-        <div className="left-stack">
-          <MicroscopeView state={engine.state} blind={isBlind} />
-          <XrayView
+      {stage === 0 ? (
+        <KeyDemo onStartExperiment={() => changeStage(1)} onComplete={completeDemo} />
+      ) : (
+        <main className={`workspace ${stage === 1 ? 'has-experiment-task' : ''}`}>
+          {stage === 1 && (
+            <div className="experiment-task">
+              <strong>实验任务</strong>
+              <p>试着向上拖动任意弹子，看看在 0 μm 完美精度下会发生什么。观察到弹子卡住也算完成实验。</p>
+            </div>
+          )}
+          <div className="left-stack">
+            <MicroscopeView state={engine.state} blind={isBlind} />
+            <XrayView
+              state={engine.state}
+              pressure={engine.pressure}
+              blind={isBlind}
+              onSelectPin={engine.selectPin}
+              onPressure={engine.setPressure}
+              onRelease={engine.release}
+              onExplainDeadlock={engine.deadlockDiscovered ? openComparison : undefined}
+            />
+          </div>
+          <ControlPanel
             state={engine.state}
             pressure={engine.pressure}
+            queue={engine.queue}
+            stage={stage}
             blind={isBlind}
+            onTorque={engine.setTorque}
             onSelectPin={engine.selectPin}
             onPressure={engine.setPressure}
             onRelease={engine.release}
+            onTolerance={engine.setTolerance}
+            onSpool={engine.toggleSpool}
+            onToggleBlind={() => setBlind((current) => !current)}
+            onReset={engine.reset}
+            onExplain={openComparison}
+            highlightExplanation={engine.deadlockDiscovered}
           />
-        </div>
-        <ControlPanel
-          state={engine.state}
-          pressure={engine.pressure}
-          queue={engine.queue}
-          stage={stage}
-          blind={isBlind}
-          onTorque={engine.setTorque}
-          onSelectPin={engine.selectPin}
-          onPressure={engine.setPressure}
-          onRelease={engine.release}
-          onTolerance={engine.setTolerance}
-          onSpool={engine.toggleSpool}
-          onToggleBlind={() => setBlind((current) => !current)}
-          onReset={engine.reset}
-          onExplain={() => setPrincipleOpen(true)}
-        />
-      </main>
+        </main>
+      )}
 
-      {principleOpen && (
+      {principle && (
         <PrincipleModal
-          onClose={() => setPrincipleOpen(false)}
-          onNext={finishPrinciple}
+          onClose={() => setPrinciple(null)}
+          onNext={principle === 'experiment' ? finishPrinciple : undefined}
         />
       )}
 

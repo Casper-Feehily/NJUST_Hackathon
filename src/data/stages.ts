@@ -10,6 +10,15 @@ export interface StageMeta {
 
 export const STAGES: StageMeta[] = [
   {
+    id: 0,
+    code: '00',
+    title: '认识锁芯',
+    english: 'KEY DEMO',
+    badge: '15 秒演示',
+    short: '观察钥匙如何同时对齐五组弹子',
+    color: '#55ddff',
+  },
+  {
     id: 1,
     code: '01',
     title: '理想国悖论',

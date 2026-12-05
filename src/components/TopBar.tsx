@@ -3,15 +3,16 @@ import { STAGES } from '../data/stages'
 
 interface TopBarProps {
   stage: number
-  state: LockState
+  state?: LockState
   completed: Set<number>
   muted: boolean
   onStage: (stage: number) => void
+  onOpenPrinciple: () => void
   onToggleMute: () => void
 }
 
-export function TopBar({ stage, state, completed, muted, onStage, onToggleMute }: TopBarProps) {
-  const live = liveObservation(stage, state)
+export function TopBar({ stage, state, completed, muted, onStage, onOpenPrinciple, onToggleMute }: TopBarProps) {
+  const live = state ? liveObservation(stage, state) : '观察钥匙如何同时对齐五组弹子。'
 
   return (
     <header className="top-shell">
@@ -44,6 +45,7 @@ export function TopBar({ stage, state, completed, muted, onStage, onToggleMute }
                 onClick={() => onStage(item.id)}
                 style={{ '--stage-color': item.color } as React.CSSProperties}
                 aria-current={isActive ? 'step' : undefined}
+                aria-label={isComplete ? `${item.title}，已完成` : undefined}
               >
                 <span className="stage-code">{item.code}</span>
                 <span className="stage-text">
@@ -63,13 +65,12 @@ export function TopBar({ stage, state, completed, muted, onStage, onToggleMute }
         </nav>
 
         <div className="top-actions">
-          <div className="bench-status">
-            <span className="status-light" />
-            <div>
-              <b>BENCH ONLINE</b>
-              <em>OPTICAL / AUDIO LINK</em>
-            </div>
-          </div>
+          <button type="button" className="handbook-toggle" onClick={onOpenPrinciple} aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5.5C9.4 3.8 6.5 3.5 3 4.5v14c3.5-1 6.4-.7 9 1 2.6-1.7 5.5-2 9-1v-14c-3.5-1-6.4-.7-9 1Zm0 0v14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+            </svg>
+            原理手册
+          </button>
           <button type="button" className={`sound-toggle ${muted ? 'is-muted' : ''}`} onClick={onToggleMute} aria-label={muted ? '打开声音' : '关闭声音'}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 9.5h4L13 5v14l-5-4.5H4z" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -91,11 +92,13 @@ export function TopBar({ stage, state, completed, muted, onStage, onToggleMute }
         <p key={live} className="ticker-copy">
           {live}
         </p>
-        <div className="ticker-data">
-          <span>ERROR <b>{state.tolerance === 0 ? '0' : '±'}{state.tolerance} μm</b></span>
-          <span>QUEUE <b>{state.tolerance === 0 ? 'DEADLOCK' : 'SERIAL'}</b></span>
-          <span>TORQUE <b>{Math.round(state.torque)}%</b></span>
-        </div>
+        {state && (
+          <div className="ticker-data">
+            <span>ERROR <b>{state.tolerance === 0 ? '0' : '±'}{state.tolerance} μm</b></span>
+            <span>QUEUE <b>{state.tolerance === 0 ? 'DEADLOCK' : 'SERIAL'}</b></span>
+            <span>TORQUE <b>{Math.round(state.torque)}%</b></span>
+          </div>
+        )}
       </div>
     </header>
   )
@@ -124,6 +127,7 @@ function liveObservation(stage: number, state: LockState): string {
     return '扭矩低于 10%：所有弹子回到松动状态。先推起扭矩，才能制造可被卡住的台阶。'
   }
   if (state.tolerance === 0) {
+    if (stage === 1) return '保持当前扭矩，向上拖动任意弹子，观察银色与金色之间的接缝。'
     return '0 μm 完美对称：五根弹子同时咬死、同时分担载荷，没有任何一根先暴露出来。'
   }
   if (selected.state === 'binding') {

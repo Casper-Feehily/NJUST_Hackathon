@@ -1,19 +1,39 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface PrincipleModalProps {
   onClose: () => void
-  onNext: () => void
+  onNext?: () => void
 }
 
 export function PrincipleModal({ onClose, onNext }: PrincipleModalProps) {
   const [mode, setMode] = useState<'ideal' | 'real'>('ideal')
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    dialog?.showModal()
+    return () => dialog?.close()
+  }, [])
+
+  const close = () => {
+    dialogRef.current?.close()
+    onClose()
+  }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="principle-title">
+    <dialog
+      ref={dialogRef}
+      className="modal-backdrop principle-backdrop"
+      aria-labelledby="principle-title"
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+    >
       <div className="modal-card principle-modal">
         <div className="modal-topline">
-          <span>PARADOX ANALYSIS / 00</span>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="关闭">
+          <span>{onNext ? '对称性破缺对比' : '原理手册'}</span>
+          <button type="button" className="modal-close" onClick={close} aria-label="关闭">
             ×
           </button>
         </div>
@@ -26,11 +46,11 @@ export function PrincipleModal({ onClose, onNext }: PrincipleModalProps) {
         </div>
 
         <div className="comparison-toggle">
-          <button type="button" className={mode === 'ideal' ? 'is-active' : ''} onClick={() => setMode('ideal')}>
+          <button type="button" aria-pressed={mode === 'ideal'} className={mode === 'ideal' ? 'is-active' : ''} onClick={() => setMode('ideal')}>
             <span>0 μm</span>
             理想国死锁
           </button>
-          <button type="button" className={mode === 'real' ? 'is-active' : ''} onClick={() => setMode('real')}>
+          <button type="button" aria-pressed={mode === 'real'} className={mode === 'real' ? 'is-active' : ''} onClick={() => setMode('real')}>
             <span>±30 μm</span>
             现实公差
           </button>
@@ -70,15 +90,17 @@ export function PrincipleModal({ onClose, onNext }: PrincipleModalProps) {
         <div className="modal-footer">
           <p>可视化把微米位移夸张到肉眼尺度；数值与状态机是确定性教学模型，不代表真实开锁参数。</p>
           <div>
-            <button type="button" className="ghost-button" onClick={onClose}>留在本关</button>
-            <button type="button" className="primary-button" onClick={onNext}>
-              注入 ±30 μm 公差
-              <span>→</span>
-            </button>
+            <button type="button" className="ghost-button" onClick={close}>{onNext ? '留在本关' : '返回'}</button>
+            {onNext && (
+              <button type="button" className="primary-button" onClick={onNext}>
+                注入 ±30 μm 公差
+                <span aria-hidden="true">→</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }
 
