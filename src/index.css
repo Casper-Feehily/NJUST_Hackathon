@@ -579,6 +579,7 @@ input:focus-visible,
 
 .panel-index-mark {
   display: grid;
+  flex: none;
   width: 24px;
   height: 24px;
   place-items: center;
@@ -617,6 +618,19 @@ input:focus-visible,
   letter-spacing: 1px;
 }
 
+.microscope-heading-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+}
+
+.microscope-heading-copy p {
+  margin: 0;
+  color: #a7c7d7;
+  font-size: 11px;
+}
+
 .panel-metrics {
   display: flex;
   align-items: center;
@@ -633,48 +647,51 @@ input:focus-visible,
   font-weight: 500;
 }
 
-.metric-live {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: #7fa6b7;
-}
-
-.metric-live i {
-  width: 5px;
-  height: 5px;
-  background: var(--mint);
-  border-radius: 50%;
-  box-shadow: 0 0 7px var(--mint);
-  animation: status-pulse 2.2s ease-in-out infinite;
-}
-
 .metric-state {
   padding: 2px 6px;
   border: 1px solid currentColor;
   font-size: 7px;
+  white-space: nowrap;
   opacity: 0.85;
 }
 
-.state-binding,
-.state-jammed {
-  color: var(--orange);
+.xray-annotations-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 7px;
+  gap: 5px;
+  border: 1px solid #2e5d74;
+  color: #c5dce7;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.state-set {
-  color: var(--mint);
+.xray-annotations-toggle::before {
+  width: 7px;
+  height: 7px;
+  border: 1px solid #76a9bd;
+  border-radius: 50%;
+  content: "";
 }
 
-.state-overset {
-  color: var(--amber);
+.xray-annotations-toggle[aria-checked="true"] {
+  color: #dcf6ff;
+  background: #103044;
 }
 
-.state-falseSet {
-  color: var(--violet);
+.xray-annotations-toggle[aria-checked="true"]::before {
+  border-color: var(--cyan);
+  background: var(--cyan);
 }
 
-.state-loose {
-  color: #55c8ff;
+.xray-annotations-toggle:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
 .micro-stage,
@@ -702,6 +719,64 @@ input:focus-visible,
 
 .xray-svg {
   filter: drop-shadow(0 0 18px rgba(55, 165, 198, 0.04));
+}
+
+.xray-annotations {
+  pointer-events: none;
+}
+
+.xray-annotations line {
+  stroke: #9ec6d7;
+  stroke-width: 0.85;
+}
+
+.xray-annotations circle {
+  fill: #c7eefa;
+}
+
+.xray-annotations text {
+  fill: #e1f3fa;
+  stroke: #05101a;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 22px;
+  font-weight: 550;
+}
+
+.xray-annotations tspan {
+  fill: #a9d3e4;
+  font-size: 17px;
+  font-weight: 450;
+}
+
+.xray-legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 6px 10px;
+  gap: 4px 16px;
+  list-style: none;
+  border-top: 1px solid #17384c;
+  background: #081824;
+  color: #c5dce7;
+  font-size: 11px;
+}
+
+.xray-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.xray-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 
 .experiment-discovery {
@@ -1003,21 +1078,12 @@ input:focus-visible,
   background: linear-gradient(90deg, rgba(13, 34, 49, 0.96), rgba(8, 21, 33, 0.92));
 }
 
-.console-head h2 span {
-  color: #507a8e;
-  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 8px;
-  font-weight: 400;
-}
-
 .console-link {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #54798a;
-  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 6.5px;
-  letter-spacing: 0.8px;
+  color: #8caebb;
+  font-size: 10px;
   transition: color 300ms ease;
 }
 
@@ -1149,10 +1215,8 @@ input:focus-visible,
 
 .readout-caption {
   margin-top: 4px;
-  color: #436a7d;
-  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 6.5px;
-  letter-spacing: 1px;
+  color: #8babba;
+  font-size: 9px;
 }
 
 .torque-zone {
@@ -1162,18 +1226,34 @@ input:focus-visible,
   gap: 3px;
 }
 
-.torque-zone span {
-  flex: 1;
-  padding: 2px 1px;
-  color: #405f70;
-  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 6px;
+.torque-zone > div {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 3px 1px;
+  color: #9cbdca;
   text-align: center;
-  letter-spacing: 0.3px;
+  line-height: 1.2;
   border: 1px solid #193749;
 }
 
-.torque-zone span.is-active {
+.torque-zone strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.torque-zone span {
+  font-size: 8px;
+}
+
+.torque-zone small,
+.gauge-scale small {
+  color: #7593a2;
+  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 7px;
+}
+
+.torque-zone > div[aria-current="true"] {
   color: #d9eff7;
   border-color: #3f7389;
   background: rgba(60, 123, 151, 0.14);
@@ -1345,10 +1425,8 @@ input:focus-visible,
   display: flex;
   justify-content: space-between;
   margin-top: 3px;
-  color: #3e6174;
-  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 5.8px;
-  letter-spacing: 0.7px;
+  color: #9cbdca;
+  font-size: 8px;
 }
 
 .resistance-row {
@@ -1777,11 +1855,10 @@ input:focus-visible,
   font-size: 8px;
 }
 
-.serial {
-  color: #355769;
-  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 5.8px;
-  letter-spacing: 0.4px;
+.console-elapsed {
+  color: #7193a2;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .modal-backdrop {
@@ -2254,16 +2331,6 @@ input:focus-visible,
   letter-spacing: 1px;
 }
 
-@keyframes status-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
 @keyframes ticker-in {
   from {
     opacity: 0;
@@ -2416,7 +2483,7 @@ input:focus-visible,
     display: none;
   }
 
-  .panel-metrics span:not(.metric-live):not(.metric-state) {
+  .panel-metrics > span:not(.metric-state) {
     display: none;
   }
 
@@ -2463,7 +2530,7 @@ input:focus-visible,
 
   .workspace .left-stack {
     flex: none;
-    grid-template-rows: 215px 300px;
+    grid-template-rows: 215px 340px;
   }
 
   .experiment-task {
@@ -2474,12 +2541,22 @@ input:focus-visible,
     margin-top: 3px;
   }
 
-  .workspace.has-experiment-task .left-stack {
-    grid-template-rows: 300px 215px;
+  .xray-panel .panel-metrics {
+    gap: 6px;
   }
 
-  .has-experiment-task .xray-panel {
-    grid-row: 1;
+  .xray-annotations text {
+    stroke-width: 3px;
+    font-size: 27px;
+  }
+
+  .xray-annotations tspan {
+    font-size: 20px;
+  }
+
+  .xray-legend {
+    gap: 3px 10px;
+    font-size: 10px;
   }
 
   .workspace .console-panel,

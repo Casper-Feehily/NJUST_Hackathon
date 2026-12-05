@@ -13,6 +13,7 @@ import { useLockEngine } from './hooks/useLockEngine'
 export default function App() {
   const [stage, setStage] = useState(0)
   const [blind, setBlind] = useState(false)
+  const [showStructure, setShowStructure] = useState(true)
   const [muted, setMuted] = useState(false)
   const [completed, setCompleted] = useState<Set<number>>(() => new Set())
   const [principle, setPrinciple] = useState<'handbook' | 'experiment' | null>(null)
@@ -146,6 +147,8 @@ export default function App() {
               state={engine.state}
               pressure={engine.pressure}
               blind={isBlind}
+              showStructure={showStructure}
+              onToggleStructure={() => setShowStructure((current) => !current)}
               onSelectPin={engine.selectPin}
               onPressure={engine.setPressure}
               onRelease={engine.release}

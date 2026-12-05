@@ -2,7 +2,7 @@ import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import type { LockState, PinModel } from '../core/lock'
 import { PIN_STATE_LABEL, stateColor } from '../data/stages'
 import {
-  DRIVER_HEIGHT, PIN_REST_BOTTOM, PIN_X, SHEAR_Y, TRAVEL, XrayDriverPin, XrayFrame, XrayLowerPin,
+  DRIVER_HEIGHT, PIN_REST_BOTTOM, PIN_X, SHEAR_Y, SPRING_START, TRAVEL, XrayDriverPin, XrayFrame, XrayLowerPin,
   XrayPinChannel, XrayShearLine, XraySpring,
 } from './XrayArtwork'
 
@@ -10,6 +10,8 @@ interface XrayViewProps {
   state: LockState
   pressure: number
   blind: boolean
+  showStructure: boolean
+  onToggleStructure: () => void
   onSelectPin: (id: number) => void
   onPressure: (value: number) => void
   onRelease: () => void
@@ -18,18 +20,27 @@ interface XrayViewProps {
 
 const DEADLOCK_OBSERVATION = '发现了吗？5 根弹子同时卡住，谁也先到不了剪切线。'
 
-export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRelease, onExplainDeadlock }: XrayViewProps) {
-  const svgWrapRef = useRef<HTMLDivElement>(null)
+export function XrayView({
+  state, pressure, blind, showStructure, onToggleStructure, onSelectPin, onPressure, onRelease, onExplainDeadlock,
+}: XrayViewProps) {
+  const svgRef = useRef<SVGSVGElement>(null)
   const dragRef = useRef<{ pointerId: number; startY: number } | null>(null)
-  const selected = state.pins[state.selectedPin - 1]
+  const selectedIndex = state.selectedPin - 1
+  const selected = state.pins[selectedIndex]
+  const pinX = PIN_X[selectedIndex]
+  const selectedColor = stateColor(selected.state)
+  const { gapY, keyBottom } = pinHeights(selected, TRAVEL[selectedIndex])
+  const tipY = Math.min(478, keyBottom + 2)
+  const showAnnotations = showStructure && !blind
 
   function pinFromPointer(event: ReactPointerEvent<HTMLDivElement>): number {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const normalized = ((event.clientX - rect.left) / rect.width) * 1000
+    const transform = svgRef.current?.getScreenCTM()
+    if (!transform) return state.selectedPin
+    const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse())
     let nearest = 0
     let distance = Number.POSITIVE_INFINITY
-    PIN_X.forEach((x, index) => {
-      const nextDistance = Math.abs(x - normalized)
+    PIN_X.forEach((pinX, index) => {
+      const nextDistance = Math.abs(pinX - x)
       if (nextDistance < distance) {
         distance = nextDistance
         nearest = index
@@ -68,20 +79,26 @@ export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRe
       <div className="panel-heading">
         <div className="panel-index">
           <span className="panel-index-mark">B</span>
-          <div>
-            <div className="eyebrow">X-RAY CROSS SECTION · LIVE FORCE MAP</div>
-            <h2>侧视 X 光剖面 <span>5-PIN</span></h2>
-          </div>
+          <h2>侧视 X 光剖面 <span>5-PIN</span></h2>
         </div>
         <div className="panel-metrics">
           <span>PICK <b>P-{String(selected.id).padStart(2, '0')}</b></span>
           <span>PRESSURE <b>{Math.round(pressure * 100)}%</b></span>
-          <span className={`metric-state state-${selected.state}`}>{PIN_STATE_LABEL[selected.state]}</span>
+          <span className="metric-state" style={{ color: selectedColor }}>{PIN_STATE_LABEL[selected.state]}</span>
+          <button
+            type="button"
+            className="xray-annotations-toggle"
+            role="switch"
+            aria-checked={showAnnotations}
+            disabled={blind}
+            onClick={onToggleStructure}
+          >
+            结构标注
+          </button>
         </div>
       </div>
 
       <div
-        ref={svgWrapRef}
         className="xray-stage"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -93,7 +110,7 @@ export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRe
         role="application"
         aria-label="锁芯 X 光剖面。左右移动选择弹子，向上拖动施加推力。"
       >
-        <svg className="xray-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet">
+        <svg ref={svgRef} className="xray-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet">
           <XrayFrame>
             <XrayShearLine />
 
@@ -109,12 +126,7 @@ export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRe
               />
             ))}
 
-            <Pick
-              x={PIN_X[state.selectedPin - 1]}
-              pin={selected}
-              travel={TRAVEL[state.selectedPin - 1]}
-              pressure={pressure}
-            />
+            <Pick x={pinX} tipY={tipY} pressure={pressure} />
           </XrayFrame>
 
           <text x="62" y="474" fill="#5b8397" fontSize="9" letterSpacing="2">KEYWAY BED · PICK CHANNEL</text>
@@ -132,11 +144,12 @@ export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRe
               strokeWidth="1"
             />
           ))}
+          {showAnnotations && <StructureAnnotations x={pinX} gapY={gapY} keyBottom={keyBottom} tipY={tipY} />}
         </svg>
 
-        <div className="xray-state-badge" style={{ borderColor: `${stateColor(selected.state)}66` }}>
+        <div className="xray-state-badge" style={{ borderColor: `${selectedColor}66` }}>
           <span>P-{String(selected.id).padStart(2, '0')}</span>
-          <strong style={{ color: stateColor(selected.state) }}>{PIN_STATE_LABEL[selected.state]}</strong>
+          <strong style={{ color: selectedColor }}>{PIN_STATE_LABEL[selected.state]}</strong>
         </div>
         <div className="drag-hint">
           <span className="mouse-glyph" />
@@ -169,7 +182,69 @@ export function XrayView({ state, pressure, blind, onSelectPin, onPressure, onRe
           </button>
         </div>
       )}
+      <StateLegend zeroTolerance={state.tolerance === 0} />
     </section>
+  )
+}
+
+function StateLegend({ zeroTolerance }: { zeroTolerance: boolean }) {
+  const entries = [
+    ['蓝', stateColor('loose'), '松动'],
+    ['橙', stateColor('binding'), zeroTolerance ? '同时受力' : '唯一受力（顶它！）'],
+    ['绿', stateColor('set'), '已就位'],
+    ['黄', stateColor('overset'), '顶过头卡死'],
+    ['紫', stateColor('falseSet'), '拧太紧／假开启'],
+  ]
+
+  return (
+    <ul className="xray-legend" role="list" aria-label="颜色状态图例">
+      {entries.map(([name, color, label]) => (
+        <li key={name} aria-label={`${name}色：${label}`}>
+          <i style={{ backgroundColor: color }} aria-hidden="true" />
+          {label}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function pinHeights(pin: PinModel, travel: number) {
+  return {
+    gapY: pin.state === 'set' ? SHEAR_Y : SHEAR_Y + travel * (1 - pin.lift),
+    keyBottom: PIN_REST_BOTTOM - pin.lift * travel,
+  }
+}
+
+function StructureAnnotations({ x, gapY, keyBottom, tipY }: {
+  x: number
+  gapY: number
+  keyBottom: number
+  tipY: number
+}) {
+  const springEnd = Math.max(SPRING_START + 14, gapY - DRIVER_HEIGHT - 8)
+  const annotations = [
+    { label: '弹簧', y: (SPRING_START + springEnd) / 2 },
+    { label: '上弹子', detail: '（银色）', y: gapY - DRIVER_HEIGHT / 2 },
+    { label: '弹子接缝', detail: '目标：推到蓝线', y: gapY + 3 },
+    { label: '下弹子', detail: '（金色）', y: (gapY + 7 + keyBottom) / 2 },
+    { label: '探针', y: tipY - 2 },
+  ]
+  const direction = x === PIN_X[PIN_X.length - 1] ? -1 : 1
+  const textX = x + direction * 37
+
+  return (
+    <g className="xray-annotations" role="group" aria-label="锁芯结构标注" textAnchor={direction === 1 ? 'start' : 'end'}>
+      {annotations.map(({ label, detail, y }) => (
+        <g key={label}>
+          <line x1={x} y1={y} x2={x + direction * 31} y2={y} vectorEffect="non-scaling-stroke" />
+          <circle cx={x} cy={y} r="3.6" />
+          <text x={textX} y={detail ? y - 6 : y + 7}>
+            {label}
+            {detail && <tspan x={textX} dy="23">{detail}</tspan>}
+          </text>
+        </g>
+      ))}
+    </g>
   )
 }
 
@@ -189,10 +264,9 @@ function PinColumn({
   falseSetActive: boolean
 }) {
   const color = stateColor(pin.state)
-  const gapY = pin.state === 'set' ? SHEAR_Y : SHEAR_Y + travel * (1 - pin.lift)
+  const { gapY, keyBottom } = pinHeights(pin, travel)
   const driverTop = gapY - DRIVER_HEIGHT
   const keyTop = gapY + 4
-  const keyBottom = PIN_REST_BOTTOM - pin.lift * travel
   const isBinding = pin.state === 'binding'
   const isJammed = pin.state === 'jammed'
   const isSet = pin.state === 'set'
@@ -309,9 +383,7 @@ function PinColumn({
   )
 }
 
-function Pick({ x, pin, travel, pressure }: { x: number; pin: PinModel; travel: number; pressure: number }) {
-  const keyBottom = PIN_REST_BOTTOM - pin.lift * travel
-  const tipY = Math.min(478, keyBottom + 2)
+function Pick({ x, tipY, pressure }: { x: number; tipY: number; pressure: number }) {
   const lift = Math.round(pressure * 100)
   return (
     <g className="pick-assembly">

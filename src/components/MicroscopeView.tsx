@@ -20,15 +20,10 @@ export function MicroscopeView({ state, blind }: MicroscopeViewProps) {
       <div className="panel-heading">
         <div className="panel-index">
           <span className="panel-index-mark">A</span>
-          <div>
-            <div className="eyebrow">OPTICAL INSPECTION · SHEAR PLANE</div>
+          <div className="microscope-heading-copy">
             <h2>微米显微镜 <span>×1000</span></h2>
+            <p>俯视放大：看清 5 个弹子孔微米级的左右错位</p>
           </div>
-        </div>
-        <div className="panel-metrics">
-          <span>DEPTH <b>0.68 mm</b></span>
-          <span>FIELD <b>2.4 mm</b></span>
-          <span className="metric-live"><i /> LIVE</span>
         </div>
       </div>
 

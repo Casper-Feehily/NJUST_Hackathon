@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
-import type { LockState } from '../core/lock'
+import { TORQUE_CEILING, TORQUE_FLOOR, type LockState } from '../core/lock'
 import { PIN_ORDER, PIN_STATE_LABEL, stateColor } from '../data/stages'
 
 interface ControlPanelProps {
@@ -19,6 +19,12 @@ interface ControlPanelProps {
   onExplain: () => void
   highlightExplanation: boolean
 }
+
+const TORQUE_ZONES = [
+  { label: '太松', detail: '卡不住', english: 'LOOSE', color: '#55c8ff' },
+  { label: '合适', detail: '可逐个顶', english: 'FRICTION', color: '#ffb45f' },
+  { label: '太紧', detail: '全卡死', english: 'JAM', color: '#a98cff' },
+]
 
 export function ControlPanel({
   state,
@@ -40,7 +46,8 @@ export function ControlPanel({
   const selected = state.pins[state.selectedPin - 1]
   const resistance = getResistance(state, pressure)
   const selectedColor = stateColor(selected.state)
-  const torqueColor = state.torque > 75 ? '#a98cff' : state.torque < 10 ? '#55c8ff' : '#ffb45f'
+  const torqueZone = state.torque < TORQUE_FLOOR ? 0 : state.torque > TORQUE_CEILING ? 2 : 1
+  const torqueColor = TORQUE_ZONES[torqueZone].color
   const isZero = state.tolerance === 0
   const spool = state.pins.find((pin) => pin.isSpool)
   const normalsSet = state.pins.filter((pin) => !pin.isSpool).every((pin) => pin.state === 'set')
@@ -48,13 +55,10 @@ export function ControlPanel({
   return (
     <aside className="console-panel">
       <div className="console-head">
-        <div>
-          <div className="eyebrow">PRECISION CONTROL UNIT</div>
-          <h2>实验控制台 <span>/ 04</span></h2>
-        </div>
+        <h2>实验控制台</h2>
         <div className={`console-link ${state.unlocked ? 'is-online' : ''}`}>
           <i />
-          {state.unlocked ? 'RELEASED' : 'TORQUE LINK'}
+          {state.unlocked ? '锁芯已开' : '锁芯未开'}
         </div>
       </div>
 
@@ -77,16 +81,20 @@ export function ControlPanel({
                 {Math.round(state.torque)}
                 <small>%</small>
               </div>
-              <div className="readout-caption">CORE SHEAR FORCE</div>
+              <div className="readout-caption">旋转力度</div>
               {state.counterRotation > 0.02 && (
                 <div className="readout-caption" style={{ color: '#c3a9ff' }}>
-                  COUNTER −{(state.counterRotation * 4).toFixed(1)}°
+                  锁芯反转 −{(state.counterRotation * 4).toFixed(1)}°
                 </div>
               )}
               <div className="torque-zone">
-                <span className={state.torque < 10 ? 'is-active' : ''}>LOOSE</span>
-                <span className={state.torque >= 10 && state.torque <= 75 ? 'is-active' : ''}>FRICTION</span>
-                <span className={state.torque > 75 ? 'is-active' : ''}>JAM</span>
+                {TORQUE_ZONES.map(({ label, detail, english }, index) => (
+                  <div key={english} aria-current={index === torqueZone ? 'true' : undefined}>
+                    <strong>{label}</strong>
+                    <span>（{isZero && english === 'FRICTION' ? '本关仍卡住' : detail}）</span>
+                    <small>{english}</small>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -116,9 +124,9 @@ export function ControlPanel({
           <p className="control-hint">
             {state.falseSetActive
               ? '工字弹子细腰卡在剪切线：探针正被反推。将扭矩手动降到 28% 以下，再继续上顶越过假开启。'
-              : state.torque < 10
+              : state.torque < TORQUE_FLOOR
               ? '无剪切力：弹子可以顶起，但锁芯没有台阶承托，松手即回落。'
-              : state.torque > 75
+              : state.torque > TORQUE_CEILING
                 ? '过载：法向压力超过探针最大推力，受力弹子完全咬死。'
                 : isZero
                   ? '对称死锁：五根弹子同时受力，没有任何一根先让出空间。'
@@ -138,15 +146,15 @@ export function ControlPanel({
               <small>%</small>
             </div>
             <div className="gauge-legend">
-              <span>PICK P-{String(selected.id).padStart(2, '0')}</span>
-              <em style={{ color: selectedColor }}>{blind ? 'TACTILE ONLY' : PIN_STATE_LABEL[selected.state]}</em>
+              <span>探针 P-{String(selected.id).padStart(2, '0')}</span>
+              <em style={{ color: selectedColor }}>{blind ? '仅看阻力' : PIN_STATE_LABEL[selected.state]}</em>
             </div>
           </div>
           <SegmentGauge value={resistance} color={selectedColor} time={state.time} />
           <div className="gauge-scale">
-            <span>FREE</span>
-            <span>BIND</span>
-            <span>WALL</span>
+            <span>易推动 <small>FREE</small></span>
+            <span>有阻力 <small>BIND</small></span>
+            <span>推不动 <small>WALL</small></span>
           </div>
           <div className="resistance-row">
             <span>推力输入</span>
@@ -311,7 +319,7 @@ export function ControlPanel({
           <button type="button" className="ghost-button" onClick={onReset}>
             重置本关
           </button>
-          <span className="serial">UNIT ML-04 / ΔT {state.time.toFixed(1)}s</span>
+          <span className="console-elapsed">已用 {state.time.toFixed(1)} 秒</span>
         </div>
       </div>
       {stage === 1 && (
