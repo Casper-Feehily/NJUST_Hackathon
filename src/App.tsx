@@ -3,6 +3,8 @@ import { soundEngine } from './audio/SoundEngine'
 import { CompletionOverlay } from './components/CompletionOverlay'
 import { ControlPanel, type BlindSound } from './components/ControlPanel'
 import { KeyDemo } from './components/KeyDemo'
+import { ContactStudy } from './components/ContactStudy'
+import { GuidedTour } from './components/GuidedTour'
 import { LearningPrompt } from './components/LearningPrompt'
 import { MicroscopeView } from './components/MicroscopeView'
 import { PrincipleModal } from './components/PrincipleModal'
@@ -15,8 +17,27 @@ import { useLockEngine } from './hooks/useLockEngine'
 const COMPLETION_REVEAL_MS = 350
 
 export default function App() {
-  const [stage, setStage] = useState(0)
-  const [blind, setBlind] = useState(false)
+  const [advanced, setAdvanced] = useState(false)
+  const [freeStage, setFreeStage] = useState<number | null>(null)
+  return advanced ? (
+    <div className="tour-advanced">
+      <button className="tour-return" type="button" onClick={() => freeStage === null ? setAdvanced(false) : setFreeStage(null)}>
+        {freeStage === null ? '← 返回开场' : '← 返回对照实验'}
+      </button>
+      <div className="study-host" hidden={freeStage !== null}><ContactStudy onFree={setFreeStage} /></div>
+      {freeStage !== null && <LabApp initialStage={freeStage} />}
+    </div>
+  ) : <GuidedTour onExplore={() => setAdvanced(true)} />
+}
+
+function LabApp({ initialStage }: { initialStage: number }) {
+  const [stage, setStage] = useState(initialStage)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [offsetAnswer, setOffsetAnswer] = useState<boolean | null>(null)
+  const [soundSamples, setSoundSamples] = useState<Set<BlindSound>>(() => new Set())
+  const [foundColumn, setFoundColumn] = useState(false)
+  const [showMicroscope, setShowMicroscope] = useState(initialStage === 2 || initialStage === 3)
+  const [blind, setBlind] = useState(initialStage === 4)
   const [showStructure, setShowStructure] = useState(true)
   const [muted, setMuted] = useState(false)
   const [completed, setCompleted] = useState<Set<number>>(() => new Set())
@@ -42,6 +63,9 @@ export default function App() {
   const isBlind = stage === 4 && blind
   const canShowGuide = engine.stageReady && !engine.probeActive && engine.pressure < 0.04 &&
     !isBlind && !unlocked && !principle && !completionOpen && !guidance
+  useEffect(() => {
+    if (stage === 1 && engine.stageReady && engine.state.selectedPin === 2) setFoundColumn(true)
+  }, [stage, engine.stageReady, engine.state.selectedPin])
   const observedDeadlock = stage === 1 && engine.deadlockDiscovered
   const hasOversetLesson = engine.pinLessons.some((lesson) => lesson.type === 'overset')
   const hasSetLesson = engine.pinLessons.some((lesson) => lesson.type === 'set')
@@ -122,6 +146,11 @@ export default function App() {
     setPrinciple(null)
     setCompletionOpen(false)
     setGuidance(null)
+    setFoundColumn(false)
+    setReviewOpen(false)
+    setOffsetAnswer(null)
+    setSoundSamples(new Set())
+    setShowMicroscope(nextStage === 2 || nextStage === 3)
     setStage(nextStage)
   }
 
@@ -140,6 +169,7 @@ export default function App() {
       setMuted(false)
     }
     soundEngine[sound]()
+    setSoundSamples(previous => new Set(previous).add(sound))
   }
 
   const finishPrinciple = () => {
@@ -152,6 +182,38 @@ export default function App() {
     if (stage < 4) changeStage(stage + 1)
   }
 
+  const changedTolerance = engine.stageReady && engine.state.tolerance !== 30
+  const finishObservation = () => {
+    markCompleted(stage)
+    if (stage < 4) changeStage(stage + 1)
+    else setReviewOpen(true)
+  }
+  const questions = [
+    '', '孔位完全整齐时，有哪一列先碰到孔壁吗？',
+    '孔位稍有偏差，还会五列同时接触吗？',
+    '改变加工公差，同一个孔的位置会怎样变？',
+    '遮住图像，还能从什么线索发现状态变了？',
+  ]
+  function observationHint() {
+    if (stage === 1) {
+      if (observedDeadlock) return '五列一起卡住了。你已经观察到了孔位整齐时的结果。点「查看对照图」，比较孔位稍有偏差时的情形。'
+      if (foundColumn) return 'P-02 是你要观察的样本。按住控制台的「按住上顶」约两秒再松手，同时观察侧视图：接缝能到蓝线吗？松手后看看有几列同时受力。'
+      return '先观察第一把模型锁：五个孔都在设计的位置（偏差为零）。在侧视图点第二列，或按数字键 2。选它作样本，看看单独推动一列时会发生什么。'
+    }
+    if (stage === 2) {
+      if (offsetAnswer === true) return '对。两个孔的偏移方向相反，五列与孔壁之间的空隙也有了差别。在这个模型里，一列先接触，其余随后接触。下一关可以自己改变偏差大小。'
+      if (offsetAnswer === false) return '再看显微镜里 01 和 02 旁的数字。正号表示向右偏，负号表示向左偏。它们朝同一边吗？'
+      return '上一关的五个孔都没有偏移。这次看显微镜中 01、02 旁的数字：正号表示向右偏，负号表示向左偏。两个孔朝同一边偏了吗？'
+    }
+    if (stage === 3) {
+      if (changedTolerance) return `当前档位是 ${engine.state.tolerance} μm，01 号孔的偏差从 +26 μm 变为 ${engine.state.offsets[0]} μm。比较两次数值离零有多远，就知道孔偏移了多少。下一关换用声音观察状态。`
+      return '先记住显微镜中 01 号孔的读数（+26 μm）。到控制台「工程师沙盒」移动「机床公差」滑块，再看同一个孔。μm 是微米，1000 微米等于 1 毫米。'
+    }
+    if (reviewOpen) return '实验小结：孔位整齐时，五列同时接触孔壁；孔位稍有偏差，接触就有先后。显微镜显示孔偏在哪里，声音与阻力提示零件的状态何时改变。'
+    if (soundSamples.size >= 2) return '你已经比较了两种状态的示例。每个声音按钮下面都写着对应的阻力变化。点「完成观察」回顾这次实验的发现。'
+    return soundSamples.size === 1 ? '再选一个不同的声音，对照两个按钮下的阻力说明：哪一种更轻，哪一种变化更明显？' : '前面用眼睛看接触状态。这次到控制台「声音与阻力图鉴」试听两种不同的声音，比较按钮下的阻力说明。'
+  }
+
   const stageMeta = STAGES[stage]
 
   return (
@@ -161,6 +223,7 @@ export default function App() {
       <div className="noise-layer" />
 
       <TopBar
+        blind={isBlind}
         stage={stage}
         state={stage === 0 ? undefined : engine.state}
         completed={completed}
@@ -173,15 +236,26 @@ export default function App() {
       {stage === 0 ? (
         <KeyDemo onStartExperiment={() => changeStage(1)} onComplete={completeDemo} />
       ) : (
-        <main className={`workspace ${stage === 1 ? 'has-experiment-task' : ''}`}>
-          {stage === 1 && (
-            <div className="experiment-task">
-              <strong>实验任务</strong>
-              <p>试着向上拖动任意弹子，看看在 0 μm 完美精度下会发生什么。观察到弹子卡住也算完成实验。</p>
+        <main key={stage} className="workspace has-experiment-task">
+          <section className="lab-hint" style={{ gridColumn: '1 / -1' }} aria-label="本关观察指引">
+            <div aria-live="polite">
+              <strong>{questions[stage]}</strong>
+              <p>{observationHint()}</p>
             </div>
-          )}
-          <div className="left-stack">
-            <MicroscopeView state={engine.state} blind={isBlind} />
+            <div className="lab-hint-actions">
+              {observedDeadlock && <button type="button" onClick={openComparison}>查看对照图 →</button>}
+              {stage === 2 && offsetAnswer !== true && <>
+                <button type="button" onClick={() => setOffsetAnswer(false)}>朝同一边</button>
+                <button type="button" onClick={() => setOffsetAnswer(true)}>朝相反方向</button>
+              </>}
+              {stage === 2 && offsetAnswer === true && <button type="button" onClick={finishObservation}>第 3 关 · 自己改变偏差 →</button>}
+              {stage === 3 && changedTolerance && <button type="button" onClick={finishObservation}>第 4 关 · 换用声音观察 →</button>}
+              {stage === 4 && soundSamples.size >= 2 && !reviewOpen && <button type="button" onClick={finishObservation}>完成观察 · 看实验小结</button>}
+              {!isBlind && <button type="button" aria-expanded={showMicroscope} onClick={() => setShowMicroscope(current => !current)}>{showMicroscope ? '收起显微镜' : '展开显微镜（俯视图）'}</button>}
+            </div>
+          </section>
+          <div className={showMicroscope && !isBlind ? 'left-stack' : 'left-stack single-view'}>
+            {showMicroscope && !isBlind && <MicroscopeView state={engine.state} blind={false} />}
             <XrayView
               state={engine.state}
               pressure={engine.pressure}
@@ -210,7 +284,7 @@ export default function App() {
             onSpool={engine.toggleSpool}
             onToggleBlind={() => setBlind((current) => !current)}
             onPreviewSound={playBlindSound}
-            onReset={engine.reset}
+            onReset={() => { setFoundColumn(false); setReviewOpen(false); setOffsetAnswer(null); setSoundSamples(new Set()); engine.reset() }}
             onExplain={openComparison}
             highlightExplanation={engine.deadlockDiscovered}
           />
@@ -237,6 +311,7 @@ export default function App() {
           stage={stage}
           state={engine.state}
           onNext={nextStage}
+          onDiscover={() => { setCompletionOpen(false); openPrinciple('handbook') }}
           onClose={() => setCompletionOpen(false)}
         />
       )}

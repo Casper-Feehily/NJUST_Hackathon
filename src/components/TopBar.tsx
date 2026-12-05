@@ -1,40 +1,30 @@
+import { LabBrand } from './LabBrand'
 import type { LockState } from '../core/lock'
 import { STAGES } from '../data/stages'
 
 interface TopBarProps {
   stage: number
+  blind: boolean
   state?: LockState
   completed: Set<number>
   muted: boolean
   onStage: (stage: number) => void
   onOpenPrinciple: () => void
-  onToggleMute: () => void
+  studyLabels?: string[][]
+  onToggleMute?: () => void
 }
 
-export function TopBar({ stage, state, completed, muted, onStage, onOpenPrinciple, onToggleMute }: TopBarProps) {
-  const live = state ? liveObservation(stage, state) : '观察钥匙如何同时对齐五组弹子。'
+export function TopBar({ stage, blind, state, completed, muted, studyLabels, onStage, onOpenPrinciple, onToggleMute }: TopBarProps) {
+  const live = state ? liveObservation(stage, state, blind) : '观察钥匙如何同时对齐五组弹子。'
 
   return (
     <header className="top-shell">
       <div className="topbar">
-        <div className="brand-lockup">
-          <div className="brand-mark">
-            <svg viewBox="0 0 48 48" aria-hidden="true">
-              <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" strokeWidth="1.4" />
-              <circle cx="24" cy="24" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M24 3v9M24 36v9M3 24h9M36 24h9" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M13.8 13.8l6.4 6.4M34.2 34.2l-6.4-6.4M34.2 13.8l-6.4 6.4M13.8 34.2l6.4-6.4" stroke="currentColor" strokeWidth=".9" strokeOpacity=".55" />
-            </svg>
-          </div>
-          <div className="brand-copy">
-            <div className="brand-kicker">NJUST 48H HACKATHON · EXPERIMENT 04</div>
-            <h1>微米公差下的锁芯 <span>X 光室</span></h1>
-            <div className="brand-sub">MICRON TOLERANCE LOCK LAB <i /> INTERACTIVE SCIENCE BENCH</div>
-          </div>
-        </div>
+        <LabBrand />
 
         <nav className="stage-nav" aria-label="实验关卡">
           {STAGES.map((item) => {
+            const [title, badge] = studyLabels?.[item.id] ?? [item.title, item.badge]
             const isActive = item.id === stage
             const isComplete = completed.has(item.id)
             return (
@@ -45,12 +35,12 @@ export function TopBar({ stage, state, completed, muted, onStage, onOpenPrincipl
                 onClick={() => onStage(item.id)}
                 style={{ '--stage-color': item.color } as React.CSSProperties}
                 aria-current={isActive ? 'step' : undefined}
-                aria-label={isComplete ? `${item.title}，已完成` : undefined}
+                aria-label={isComplete ? `${title}，已完成` : undefined}
               >
                 <span className="stage-code">{item.code}</span>
                 <span className="stage-text">
-                  <b>{item.title}</b>
-                  <em>{item.badge}</em>
+                  <b>{title}</b>
+                  <em>{badge}</em>
                 </span>
                 {isComplete && (
                   <span className="stage-check">
@@ -71,7 +61,7 @@ export function TopBar({ stage, state, completed, muted, onStage, onOpenPrincipl
             </svg>
             原理手册
           </button>
-          <button type="button" className={`sound-toggle ${muted ? 'is-muted' : ''}`} onClick={onToggleMute} aria-label={muted ? '打开声音' : '关闭声音'}>
+          {onToggleMute && <button type="button" className={`sound-toggle ${muted ? 'is-muted' : ''}`} onClick={onToggleMute} aria-label={muted ? '打开声音' : '关闭声音'}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 9.5h4L13 5v14l-5-4.5H4z" fill="none" stroke="currentColor" strokeWidth="1.5" />
               {muted ? (
@@ -80,36 +70,29 @@ export function TopBar({ stage, state, completed, muted, onStage, onOpenPrincipl
                 <path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" strokeWidth="1.5" />
               )}
             </svg>
-          </button>
+          </button>}
         </div>
       </div>
 
-      <div className="live-ticker">
+      {!studyLabels && stage > 1 && <div className="live-ticker">
         <span className="ticker-label">
           <i />
-          LIVE OBSERVATION
+          当前观察
         </span>
         <p key={live} className="ticker-copy">
           {live}
         </p>
-        {state && (
-          <div className="ticker-data">
-            <span>ERROR <b>{state.tolerance === 0 ? '0' : '±'}{state.tolerance} μm</b></span>
-            <span>QUEUE <b>{state.tolerance === 0 ? 'DEADLOCK' : 'SERIAL'}</b></span>
-            <span>TORQUE <b>{Math.round(state.torque)}%</b></span>
-          </div>
-        )}
-      </div>
+      </div>}
     </header>
   )
 }
 
-function liveObservation(stage: number, state: LockState): string {
+function liveObservation(stage: number, state: LockState, blind: boolean): string {
   const selected = state.pins[state.selectedPin - 1]
   if (state.unlocked) {
     return '五根弹子接缝全部落在剪切线：内锁芯解除约束，转动 90°——锁开了。'
   }
-  if (stage === 4) {
+  if (stage === 4 && blind) {
     if (state.pins.some((pin) => pin.state === 'overset')) return '触觉突然变硬并锁住：有一根弹子被顶过剪切线，先回松扭矩让它掉落。'
     if (state.pins.some((pin) => pin.state === 'falseSet')) return '锁芯多转了一小格，扭矩却被反推回来——工字弹子细腰正在制造假开启。'
     return 'X 光已关闭。阻力升高时缓慢上顶，听到清脆“咔哒”就松手，让下一根弹子接力。'

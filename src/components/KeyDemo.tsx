@@ -21,7 +21,7 @@ const timeline = [
 ] as const
 
 const narration = {
-  ready: ['等待插入钥匙', '银色上弹子跨过蓝色剪切线，卡住了锁芯。'],
+  ready: ['找到蓝线', '蓝色虚线叫剪切线，是内锁芯和外壳的分界。现在，银色弹子横跨在这条线上。'],
   inserting: ['插入钥匙', '看钥匙齿进入锁芯，每个齿对应一组弹子。'],
   lifting: ['抬升弹子', '高低不同的钥匙齿托起金色下弹子，也带动银色上弹子。'],
   aligned: ['五组同时对齐', '交界都落在剪切线上。上弹子留在外壳，下弹子随锁芯转动。'],
@@ -108,14 +108,14 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
           <div className="key-demo__intro-copy">
             <p>第 0 关 · 原理演示</p>
             <h1 id={`${id}-heading`}>钥匙为什么能转动锁芯？</h1>
-            <p>从侧面看五组弹子怎样对齐，再从正面看锁芯怎样转动。</p>
+            <p>{phase === 'complete' ? '五处接缝对齐，钥匙就能带动锁芯。你已经认识了这五列弹子。可它们各自待的孔，加工时可能稍微偏一点。这点差别，会让某一列比其他列更早碰到孔壁吗？' : '这段演示帮你认出锁芯能转的那一刻。点「插入钥匙」，盯住银色与金色的接缝：圆筒转动之前，五处接缝在哪里？'}</p>
           </div>
           <div className="key-demo__actions">
             <button type="button" className={phase === 'complete' ? 'secondary-button' : 'primary-button'} onClick={startPlayback} aria-disabled={playing}>
-              {phase === 'complete' ? '重播演示' : '插入钥匙'}
+              {phase === 'complete' ? '重播演示' : playing ? '演示中…' : '插入钥匙'}
             </button>
             <button type="button" className={phase === 'complete' ? 'primary-button' : 'secondary-button'} onClick={startExperiment}>
-              进入第 1 关 <span aria-hidden="true">→</span>
+              第 1 关 · 观察孔位整齐的锁 <span aria-hidden="true">→</span>
             </button>
           </div>
         </header>
@@ -182,7 +182,7 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
         </div>
 
         <ol className="key-demo__narration" role="list" aria-label="演示讲解" aria-live="polite" aria-relevant="additions">
-          {narrationSteps.slice(0, narrationIndex + 1).map(([step, [title, description]]) => (
+          {narrationSteps.slice(narrationIndex, narrationIndex + 1).map(([step, [title, description]]) => (
             <li key={step} aria-current={step === narrationPhase ? 'step' : undefined}>
               <strong>{title}</strong>
               <span>{description}</span>
@@ -191,7 +191,7 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
         </ol>
 
         <footer className="key-demo__footer">
-          <p>有钥匙时，5 组弹子同时对齐；没钥匙时，我们只能用一根探针每次顶 1 根——怎么让顶好的弹子不掉下来？</p>
+          <p>接下来做一次对照：A 的孔位整齐，B 的孔位稍有偏差。用同样的方式轻转两把模型锁，在刚碰到孔壁时停下，数一数各有几列碰到了。两次的记录就是你判断的依据。</p>
         </footer>
       </div>
     </main>

@@ -6,9 +6,10 @@ interface CompletionOverlayProps {
   state: LockState
   onNext: () => void
   onClose: () => void
+  onDiscover: () => void
 }
 
-export function CompletionOverlay({ stage, state, onNext, onClose }: CompletionOverlayProps) {
+export function CompletionOverlay({ stage, state, onNext, onClose, onDiscover }: CompletionOverlayProps) {
   const meta = STAGES[stage]
   const next = STAGES[stage + 1]
   const seconds = state.time.toFixed(1)
@@ -30,7 +31,7 @@ export function CompletionOverlay({ stage, state, onNext, onClose }: CompletionO
         </div>
 
         <div className="completion-kicker">EXPERIMENT {meta.code} COMPLETE</div>
-        <h2 id="complete-title">LOCK RELEASED</h2>
+        <h2 id="complete-title">五处接缝已对齐</h2>
         <p className="completion-sub">剪切线对齐 · 内锁芯旋转 90° · 五根弹子全部就位</p>
 
         <div className="completion-stats">
@@ -39,8 +40,8 @@ export function CompletionOverlay({ stage, state, onNext, onClose }: CompletionO
             <b>05 / 05</b>
           </div>
           <div>
-            <span>MANUFACTURING</span>
-            <b>{state.tolerance === 0 ? '0' : `±${state.tolerance}`} μm</b>
+            <span>偏差示意档</span>
+            <b>{state.tolerance} μm</b>
           </div>
           <div>
             <span>UNLOCK TIME</span>
@@ -51,18 +52,19 @@ export function CompletionOverlay({ stage, state, onNext, onClose }: CompletionO
         <div className="completion-insight">
           <span>刚刚发生了什么</span>
           <p>
-            {state.spoolEnabled
+            {stage === 4 ? '回到开场的问题：孔位整齐时，五列同时接触孔壁；孔位稍有偏差时，接触就有了先后。图像、阻力和声音从不同角度呈现了这些状态变化。' : state.spoolEnabled
               ? '工字弹子先用细腰制造假开启，再把扭矩反推回来。你没有和摩擦力硬碰硬，而是读出了几何形状留下的反馈。'
-              : '微米级加工误差打破了绝对对称。每锁住一根，锁芯就多转 0.4°，下一根最大偏差弹子才成为唯一受力者。你完成的是排序，而不是同时对抗五根弹簧。'}
+              : '在本教学模型里，微小加工偏差改变了接触的先后。你能用自己的话描述一条证据吗？'}
           </p>
         </div>
 
         <div className="completion-actions">
+          <button type="button" className="ghost-button" onClick={onDiscover}>做对照，写发现</button>
           <button type="button" className="ghost-button" onClick={onClose}>
             留在本关复盘
           </button>
-          <button type="button" className="primary-button" onClick={onNext} disabled={!next}>
-            {next ? `进入关卡 0${next.id} · ${next.title}` : '完成全部实验'}
+          <button type="button" className="primary-button" onClick={next ? onNext : onDiscover} >
+            {next ? `进入关卡 0${next.id} · ${next.title}` : '回看两种孔位'}
             {next && <span>→</span>}
           </button>
         </div>

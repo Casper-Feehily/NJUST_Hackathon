@@ -97,6 +97,8 @@ export function ControlPanel({
       )}
 
       <div className="console-scroll">
+        <InstrumentGroup expanded={stage !== 1}>
+        {stage === 1 && <summary>更多仪表 · 扭矩与阻力</summary>}
         <section className="control-section torque-section">
           <div className="section-title">
             <span>01</span>
@@ -198,6 +200,7 @@ export function ControlPanel({
           </div>
         </section>
 
+        </InstrumentGroup>
         <section className="control-section probe-section">
           <div className="section-title">
             <span>03</span>
@@ -416,4 +419,8 @@ function getResistance(state: LockState, pressure: number): number {
   }
   const jitter = pin.state === 'binding' || pin.state === 'falseSet' ? Math.sin(state.time * 31) * 2.8 : 0
   return Math.max(0, Math.min(100, value + jitter))
+}
+
+function InstrumentGroup({ expanded, children }: { expanded: boolean; children: React.ReactNode }) {
+  return expanded ? <>{children}</> : <details className="extra-instruments">{children}</details>
 }

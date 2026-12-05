@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { DiscoveryLab } from './DiscoveryLab'
 
 interface PrincipleModalProps {
   onClose: () => void
@@ -40,19 +41,21 @@ export function PrincipleModal({ onClose, onNext }: PrincipleModalProps) {
         <div className="principle-head">
           <div>
             <div className="eyebrow">WHY PERFECT SYMMETRY FAILS</div>
-            <h2 id="principle-title">对称性越完美，信息越少。</h2>
+            <h2 id="principle-title">微小偏差，能改变接触顺序</h2>
           </div>
           <div className="modal-chapter">01 / 03</div>
         </div>
 
+
+
         <div className="comparison-toggle">
           <button type="button" aria-pressed={mode === 'ideal'} className={mode === 'ideal' ? 'is-active' : ''} onClick={() => setMode('ideal')}>
             <span>0 μm</span>
-            理想国死锁
+            孔位整齐
           </button>
           <button type="button" aria-pressed={mode === 'real'} className={mode === 'real' ? 'is-active' : ''} onClick={() => setMode('real')}>
-            <span>±30 μm</span>
-            现实公差
+            <span>30 μm 示意档</span>
+            有偏差模型
           </button>
         </div>
 
@@ -60,30 +63,31 @@ export function PrincipleModal({ onClose, onNext }: PrincipleModalProps) {
           <SymmetryDiagram mode={mode} />
           <div className="principle-callout">
             <span>{mode === 'ideal' ? 'LOAD SHARED EQUALLY' : 'ONE PIN BEARS THE LOAD'}</span>
-            <strong>{mode === 'ideal' ? '五根同时咬死' : '一根先被孤立'}</strong>
+            <strong>{mode === 'ideal' ? '五列同时接触孔壁' : '有一列先接触孔壁'}</strong>
             <p>
               {mode === 'ideal'
-                ? '内壁与五个孔完全等距，扭矩被平均分配。没有一根弹子先进入“可被顶起”的状态，因此也就没有可以逐个利用的台阶。'
-                : '微米级错位让内壁只先碰到偏差最大的那一根。它独自承受扭矩并变热，其余四根仍然冷蓝松动——攻击面从五维塌缩成一维队列。'}
+                ? '五个孔都在设计的位置。在这个模型里，锁芯受力时，五列一起碰到孔壁。切换到「有偏差模型」，看看还有几列最先接触。'
+                : '在这组教学设定下，微米级错位让接触先后变得不同。颜色只区分状态，不代表实测温度或受力。'}
             </p>
           </div>
         </div>
 
+        <details><summary>延伸实验 · 用木板和支点重现接触先后</summary><DiscoveryLab /></details>
         <div className="principle-grid">
           <article>
             <span>01 · 对称性破缺</span>
-            <h3>公差是信息，不是缺陷。</h3>
-            <p>绝对对称时所有弹子状态完全相同，探针无法区分先后；任何微小差异都会把“同时咬死”变成一条可排序的单线队列。</p>
+            <h3>公差和偏差不是同一个概念。</h3>
+            <p>公差描述允许的尺寸变化范围，偏差是相对标称尺寸的差值。这里的 30 μm 是示意档位，不是所有偏差的上限。</p>
           </article>
           <article>
             <span>02 · 静摩擦窗口</span>
             <h3>扭矩必须刚刚好。</h3>
-            <p>低于 10% 没有台阶承托，高于 75% 静摩擦力又超过探针推力。工程上的“手感”本质是法向压力与摩擦系数的窗口。</p>
+            <p>在本模型中，输入过弱与过强会出现不同的接触状态。界面百分比是教学参数，不是真实测量或通用阈值。</p>
           </article>
           <article>
             <span>03 · 工程反制</span>
-            <h3>用假台阶欺骗探针。</h3>
-            <p>工字弹子的细腰提供假开启，让锁芯多转几度，再通过反旋转把扭矩顶回去。制造公差带来的漏洞，可以被几何形状重新利用。</p>
+            <h3>几何形状也会改变反馈。</h3>
+            <p>不同的几何轮廓会改变接触位置和运动反馈。这一页只演示定性现象，不用来判断真实结构。</p>
           </article>
         </div>
 
@@ -93,7 +97,7 @@ export function PrincipleModal({ onClose, onNext }: PrincipleModalProps) {
             <button type="button" className="ghost-button" onClick={close}>{onNext ? '留在本关' : '返回'}</button>
             {onNext && (
               <button type="button" className="primary-button" onClick={onNext}>
-                注入 ±30 μm 公差
+                第 2 关 · 检查偏差与接触先后
                 <span aria-hidden="true">→</span>
               </button>
             )}
@@ -108,7 +112,7 @@ function SymmetryDiagram({ mode }: { mode: 'ideal' | 'real' }) {
   const offsets = mode === 'ideal' ? [0, 0, 0, 0, 0] : [29, -12, 38, 7, -24]
   return (
     <div className={`symmetry-diagram ${mode}`}>
-      <svg viewBox="0 0 620 230" aria-label={mode === 'ideal' ? '理想对称死锁示意图' : '现实公差单根受力示意图'}>
+      <svg viewBox="0 0 620 230" aria-label={mode === 'ideal' ? '理想对称死锁示意图' : '有偏差模型单根受力示意图'}>
         <defs>
           <linearGradient id="symBody" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#0d1d2a" />
