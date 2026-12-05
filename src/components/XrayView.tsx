@@ -1,5 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
-import { TORQUE_FLOOR, type LockState, type PinModel } from '../core/lock'
+import type { LockState, PinModel } from '../core/lock'
+import { LEARNING_GUIDES } from '../data/learningGuides'
 import { PIN_STATE_LABEL, stateColor } from '../data/stages'
 import type { PinLesson } from '../hooks/useLockEngine'
 import {
@@ -21,8 +22,8 @@ interface XrayViewProps {
 }
 
 const DEADLOCK_OBSERVATION = '发现了吗？5 根弹子同时卡住，谁也先到不了剪切线。'
-const SET_NOTE = '咔哒！微小的错位让锁芯转出了一道台阶，上弹子被稳稳托住了，所以松手也不会掉。'
-const OVERSET_NOTE = `金色下弹子跨过了剪切线把锁芯卡死了——把扭矩拉到 ${TORQUE_FLOOR}% 以下让它掉下来重来。`
+const SET_NOTE = LEARNING_GUIDES.set.description
+const OVERSET_NOTE = LEARNING_GUIDES.overset.description
 
 export function XrayView({
   state, pressure, blind, showStructure, onToggleStructure, onSelectPin, onPressure, onRelease, pinLessons, onExplainDeadlock,

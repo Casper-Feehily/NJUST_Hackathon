@@ -2100,6 +2100,68 @@ input:focus-visible,
   border-color: #4d8ca4;
 }
 
+.learning-backdrop {
+  background: rgba(2, 8, 14, 0.64);
+  backdrop-filter: blur(4px);
+}
+
+.learning-backdrop[data-guide="set"] {
+  --learning-accent: var(--mint);
+}
+
+.learning-backdrop[data-guide="overset"] {
+  --learning-accent: var(--amber);
+}
+
+.learning-backdrop[data-guide="falseSet"] {
+  --learning-accent: var(--violet);
+}
+
+.learning-card {
+  width: min(490px, 94vw);
+  padding: clamp(16px, 5vw, 25px);
+  border-top: 2px solid var(--learning-accent, var(--cyan));
+}
+
+.learning-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.learning-heading h2 {
+  margin: 0;
+  color: #e8f7ff;
+  font-size: clamp(18px, 4vw, 23px);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.learning-heading .modal-close {
+  flex: none;
+}
+
+.learning-card p {
+  margin: 12px 0 0;
+  color: #b7d0de;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.learning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 20px;
+  gap: 8px;
+}
+
+.learning-actions button {
+  min-height: 40px;
+  font-size: 12px;
+}
+
 .principle-head {
   display: flex;
   align-items: flex-end;

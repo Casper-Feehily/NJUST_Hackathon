@@ -29,6 +29,8 @@ const SET_LESSON_MS = 7000
 export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
   const config = STAGE_CONFIGS[Math.max(1, stage) - 1]
   const [state, setState] = useState<LockState>(() => createLock(config))
+  const [preparedStage, setPreparedStage] = useState(stage)
+  const [probeActive, setProbeActive] = useState(false)
   const [deadlockDiscovered, setDeadlockDiscovered] = useState(false)
   const [pinLessons, setPinLessons] = useState<PinLesson[]>([])
   const seenLessons = useRef(new Set<PinLesson['type']>())
@@ -49,6 +51,7 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
   const resetEngine = useCallback(() => {
     targetPressure.current = 0
     pressure.current = 0
+    setProbeActive(false)
     deadlockAttemptTime.current = 0
     setDeadlockDiscovered(false)
     setPinLessons([])
@@ -59,16 +62,17 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
 
   useEffect(() => {
     resetEngine()
+    setPreparedStage(stage)
   }, [stage, resetEngine])
 
   const setLesson = pinLessons.find((lesson) => lesson.type === 'set')
   useEffect(() => {
-    if (!setLesson) return
+    if (!setLesson || probeActive) return
     const timer = window.setTimeout(() => {
       setPinLessons((current) => current.filter((lesson) => lesson !== setLesson))
     }, SET_LESSON_MS)
     return () => window.clearTimeout(timer)
-  }, [setLesson])
+  }, [probeActive, setLesson])
 
   useEffect(() => {
     if (stage === 0) return
@@ -153,11 +157,13 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
   )
 
   const setPressure = useCallback((value: number) => {
+    setProbeActive(true)
     targetPressure.current = Math.min(1, Math.max(0, value))
   }, [])
 
   const release = useCallback(() => {
     targetPressure.current = 0
+    setProbeActive(false)
   }, [])
 
   const setTolerance = useCallback(
@@ -185,6 +191,8 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
 
   return {
     state,
+    stageReady: preparedStage === stage,
+    probeActive,
     deadlockDiscovered,
     pinLessons,
     pressure: pressure.current,

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { soundEngine } from './audio/SoundEngine'
 import { CompletionOverlay } from './components/CompletionOverlay'
 import { ControlPanel, type BlindSound } from './components/ControlPanel'
 import { KeyDemo } from './components/KeyDemo'
+import { LearningPrompt } from './components/LearningPrompt'
 import { MicroscopeView } from './components/MicroscopeView'
 import { PrincipleModal } from './components/PrincipleModal'
 import { TopBar } from './components/TopBar'
 import { XrayView } from './components/XrayView'
+import type { LearningGuide } from './data/learningGuides'
 import { STAGES } from './data/stages'
 import { useLockEngine } from './hooks/useLockEngine'
 
@@ -20,6 +22,8 @@ export default function App() {
   const [completed, setCompleted] = useState<Set<number>>(() => new Set())
   const [principle, setPrinciple] = useState<'handbook' | 'experiment' | null>(null)
   const [completionOpen, setCompletionOpen] = useState(false)
+  const [guidance, setGuidance] = useState<LearningGuide | null>(null)
+  const shownGuides = useRef(new Set<LearningGuide>())
 
   const markCompleted = useCallback((finishedStage: number) => {
     setCompleted((current) => {
@@ -35,6 +39,27 @@ export default function App() {
   const engine = useLockEngine({ stage, onComplete: markCompleted })
   const { setPressure, release, selectPin } = engine
   const unlocked = engine.state.unlocked
+  const isBlind = stage === 4 && blind
+  const canShowGuide = engine.stageReady && !engine.probeActive && engine.pressure < 0.04 &&
+    !isBlind && !unlocked && !principle && !completionOpen && !guidance
+  const observedDeadlock = stage === 1 && engine.deadlockDiscovered
+  const hasOversetLesson = engine.pinLessons.some((lesson) => lesson.type === 'overset')
+  const hasSetLesson = engine.pinLessons.some((lesson) => lesson.type === 'set')
+  const falseSet = engine.state.falseSetActive
+
+  useEffect(() => {
+    if (!canShowGuide) return
+    const candidates: [LearningGuide, boolean][] = [
+      ['deadlock', observedDeadlock],
+      ['overset', hasOversetLesson],
+      ['falseSet', falseSet],
+      ['set', hasSetLesson],
+    ]
+    const next = candidates.find(([guide, enabled]) => enabled && !shownGuides.current.has(guide))
+    if (!next) return
+    shownGuides.current.add(next[0])
+    setGuidance(next[0])
+  }, [canShowGuide, observedDeadlock, hasOversetLesson, falseSet, hasSetLesson])
 
   useEffect(() => {
     if (stage === 0 || !unlocked) return
@@ -48,7 +73,7 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (principle || completionOpen) return
+      if (principle || completionOpen || guidance) return
       const target = event.target
       if (target instanceof Element && target.matches('input:not([type="range"]), textarea, select')) return
 
@@ -79,7 +104,7 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', release)
     }
-  }, [stage, principle, completionOpen, setPressure, selectPin, release])
+  }, [stage, principle, completionOpen, guidance, setPressure, selectPin, release])
 
   useEffect(() => {
     const wakeAudio = () => {
@@ -96,11 +121,14 @@ export default function App() {
     setBlind(nextStage === 4)
     setPrinciple(null)
     setCompletionOpen(false)
+    setGuidance(null)
     setStage(nextStage)
   }
 
   const openPrinciple = (source: 'handbook' | 'experiment') => {
     release()
+    if (source === 'experiment') shownGuides.current.add('deadlock')
+    setGuidance(null)
     setPrinciple(source)
   }
 
@@ -125,7 +153,6 @@ export default function App() {
   }
 
   const stageMeta = STAGES[stage]
-  const isBlind = stage === 4 && blind
 
   return (
     <div className="app-shell" data-stage={stage} style={{ '--accent': stageMeta.color } as React.CSSProperties}>
@@ -188,6 +215,14 @@ export default function App() {
             highlightExplanation={engine.deadlockDiscovered}
           />
         </main>
+      )}
+
+      {guidance && (
+        <LearningPrompt
+          guide={guidance}
+          onClose={() => setGuidance(null)}
+          onComparison={openComparison}
+        />
       )}
 
       {principle && (
