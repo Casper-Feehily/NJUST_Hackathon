@@ -34,7 +34,7 @@ const samples = [
   { name:'就位声', play:() => soundEngine.setClick(), note:'阻力下降' },
   { name:'闷响', play:() => soundEngine.overset(), note:'阻力上升' },
 ]
-export function FreeLab({ offset }: { offset: number }) {
+export function FreeLab({ offset, visible }: { offset: number; visible: boolean }) {
   const [active,setActive] = useState(0)
   const [guide,setGuide] = useState<number | null>(() => needsGuide() ? 0 : null)
   const [handbook,setHandbook] = useState(false)
@@ -47,7 +47,7 @@ export function FreeLab({ offset }: { offset: number }) {
   const [muted,setMuted] = useState(false)
   const [structure,setStructure] = useState(true)
   const [audioNote,setAudioNote] = useState('')
-  const engine = useLockEngine({ stage:3 })
+  const engine = useLockEngine({ stage: 3, paused: !visible })
   const { state, release } = engine
   const selected = state.pins[state.selectedPin - 1]
   const module = modules[active]
@@ -56,9 +56,10 @@ export function FreeLab({ offset }: { offset: number }) {
     soundEngine.setMuted(muted)
   },[muted])
   useEffect(() => {
+    if (!visible) return
     window.addEventListener('blur', release)
     return () => { window.removeEventListener('blur', release); release() }
-  },[release])
+  }, [release, visible])
   function changeModule(index:number) {
     release()
     setActive(index)
