@@ -1,0 +1,20 @@
+.discovery-lab { border: 1px solid #397286; background: #102331; color: #edf7fb; padding: clamp(12px, 3vw, 20px); border-radius: 14px; display: grid; gap: 12px; }
+.discovery-lab h3 { margin: 4px 0 8px; font-size: clamp(1.12rem, 3vw, 1.45rem); }
+.discovery-lab h4 { margin: 0 0 4px; font-size: 1.03rem; }
+.discovery-lab header p:first-child { color: #93eaff; font-weight: 700; letter-spacing: .06em; }
+.discovery-lab p, .discovery-lab label { display: block; margin: 4px 0 8px; color: #d4e5ee; font-size: .9rem; line-height: 1.5; }
+.discovery-lab fieldset { padding: 8px 0 0; margin: 0; min-width: 0; border: 0; }
+.discovery-lab legend { font-weight: 700; }
+.discovery-lab button { color: #edf7fb; background: #193544; border: 1px solid #578091; border-radius: 8px; padding: 7px 10px; min-height: 44px; font: inherit; cursor: pointer; }
+.discovery-lab button[aria-pressed=true], .discovery-lab .discovery-primary { color: #0b262f; background: #9eeaf6; border-color: #9eeaf6; font-weight: 700; }
+.discovery-lab button:disabled { opacity: .65; cursor: default; }
+.discovery-lab button:focus-visible, .discovery-lab textarea:focus-visible { outline: 2px solid #ffe1a6; outline-offset: 2px; }
+.discovery-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.discovery-results { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.discovery-panel { margin: 0; text-align: center; background: #0a1b26; border: 1px solid #325465; border-radius: 10px; padding: 8px 3px; font-size: .85rem; }
+.discovery-panel svg { display: block; width: 100%; height: auto; max-height: 104px; }
+.discovery-panel strong { color: #ffd288; }
+.discovery-lab textarea { display: block; width: 100%; min-height: 72px; color: #edf7fb; background: #091d29; border: 1px solid #578091; border-radius: 8px; padding: 8px; margin-bottom: 8px; resize: vertical; }
+.discovery-note { display: grid; gap: 5px; margin-top: 8px; padding: 10px; color: #e9faff; background: #173849; border-left: 3px solid #9eeaf6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.discovery-note small { color: #d4e5ee; }
+.discovery-transfer { border-top: 1px solid #397286; padding-top: 10px; }

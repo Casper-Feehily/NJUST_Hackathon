@@ -1,0 +1,38 @@
+.study-scroll {position:relative;flex:1;min-height:0;overflow:auto;padding:clamp(12px,3vw,32px);color:#d8eaf3}
+.study-sheet {max-width:820px;margin:auto;font-size:clamp(15px,2vw,17px);line-height:1.6;animation:lab-page-enter .36s ease-out}
+.study-sheet h1 {margin:6px 0;font-size:clamp(24px,4vw,34px)}
+.study-sheet h1:focus {outline:0}
+.study-sheet p {margin:8px 0 16px}
+.study-sheet .study-question {color:#91deef;font-size:.9em;border-bottom:1px solid #284452;padding-bottom:10px}
+.study-figure {padding:clamp(10px,2vw,20px);margin:18px 0;background:#0b1c28;border:1px solid #294959}
+.study-figure figcaption {font-weight:700;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+.study-figure small,.study-figure p {color:#a9c7d6;font-size:.84em}
+.study-columns {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0 2px}
+.study-column {display:grid;text-align:center;gap:5px;padding:8px 0;background:#122a39;font-size:clamp(12px,2vw,16px)}
+.study-column svg {width:100%;max-height:72px}
+.study-column circle {transition:transform .52s ease-in-out}
+.study-column [data-hit=true] {color:#ffd08a;font-weight:700}
+.study-actions {display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.study-actions [aria-pressed=true] {border-color:#89d9eb}
+.study-feedback,.study-log {border-left:2px solid #4993a8;padding:6px 12px}
+.study-log {display:grid;gap:3px;margin-top:22px;font-size:.85em;color:#b4cfdd}
+.study-free {position:relative;align-self:flex-end;background:transparent;border:0;color:#a6c9d9;text-decoration:underline;padding:7px 15px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.study-column circle{transition:none}.study-sheet{animation:none}}
+.study-host {min-height:0}.study-host>.app-shell {height:100%}
+.stage-tab:disabled {opacity:.52;cursor:default}
+.study-sheet .study-scale {margin:10px 0 0;font-size:.8em}
+.study-figure.anatomy {display:grid;grid-template-columns:minmax(140px,1fr) 2fr;gap:16px;align-items:center}
+.study-figure.anatomy figcaption {display:grid;gap:8px;font-weight:400}
+.anatomy b {color:#87e3e5}
+.bore-drawing {width:100%;display:block}
+.bore-moving {transition:transform .48s ease-out}
+.study-slider {display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:#102735;border:1px solid #315666;padding:12px 16px}
+.study-slider output {font-variant-numeric:tabular-nums;color:#91e3e7}
+.study-slider input {grid-column:1/-1;width:100%;accent-color:#70d1d9}
+.reading-list {padding:0;list-style:none;margin:16px 0}
+.reading-list li {display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px;border-bottom:1px solid #294450;padding:8px 0}
+.study-sheet button:disabled {opacity:.55;cursor:default}
+@media(max-width:600px){.study-figure.anatomy{grid-template-columns:1fr}.anatomy .bore-drawing{max-height:130px}}
+@media(prefers-reduced-motion:reduce){.bore-moving {transition:none}}
+.anatomy-pair {display:grid;justify-items:center;gap:4px}.anatomy-pair svg {max-height:140px;width:100%}
+.study-estimate {display:flex;gap:8px;align-items:center;margin:8px 0}.study-estimate input {width:5em;padding:4px 6px;background:#091a27;color:#e1f2f8;border:1px solid #508297}

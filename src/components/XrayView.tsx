@@ -91,8 +91,8 @@ export function XrayView({
           <h2>侧视 X 光剖面 <span>5-PIN</span></h2>
         </div>
         <div className="panel-metrics">
-          <span>PICK <b>P-{String(selected.id).padStart(2, '0')}</b></span>
-          <span>PRESSURE <b>{Math.round(pressure * 100)}%</b></span>
+          <span>当前 <b>P-{String(selected.id).padStart(2, '0')}</b></span>
+          <span>推力 <b>{Math.round(pressure * 100)}%</b></span>
           <span className="metric-state" style={{ color: selectedColor }}>{PIN_STATE_LABEL[selected.state]}</span>
           <button
             type="button"

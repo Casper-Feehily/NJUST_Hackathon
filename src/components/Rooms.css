@@ -1,0 +1,23 @@
+.room-scroll {position:relative;min-height:0;height:100%;overflow:auto;background:radial-gradient(ellipse at top,#122a39,#06101a 75%);color:#dbeaf2}
+.room-host {min-height:0}
+.room-sheet {max-width:920px;margin:auto;padding:clamp(14px,3vw,32px);line-height:1.6;font-size:clamp(15px,2vw,17px);animation:lab-page-enter .32s ease-out}
+.room-sheet h1 {font-size:clamp(25px,4vw,36px);line-height:1.2;margin:18px 0 12px}.room-sheet h1:focus{outline:0}
+.room-sheet h2,.room-dialog h2 {font-size:clamp(19px,3vw,24px);margin:12px 0 6px}
+.room-header {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid #294957;padding-bottom:8px}
+.room-header>strong,.room-page {color:#8ad7de}
+.room-details {margin:12px 0}.room-details summary {cursor:pointer;color:#9bdded;padding:6px 0}
+.result-table {width:100%;border-collapse:collapse;margin:18px 0;font-variant-numeric:tabular-nums}
+.result-table caption{text-align:left;color:#a5d9e2;padding:6px 0}.result-table :is(th,td){padding:8px 5px;text-align:left;border-bottom:1px solid #2d4d5e}
+.room-modules,.room-selector,.room-readouts {display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.room-modules button {background:#102535;color:#bcd8e5;border:1px solid #37566a;padding:8px 12px;cursor:pointer}
+.room-modules [aria-current=page],.room-selector [aria-pressed=true]{border-color:#75deec;color:#d7fbff;background:#174251}
+.module-body {animation:lab-page-enter .28s ease-out}.module-body .room-instrument {height:clamp(230px,37vh,370px);display:grid;grid-template-rows:minmax(0,1fr);margin:10px 0}
+.module-body .xray-instrument{height:clamp(310px,50vh,470px)}.room-readouts span{padding:5px 10px;background:#112a38}.room-readouts b{color:#90e2e8}
+.room-sheet button:disabled,.room-dialog button:disabled{opacity:.5;cursor:default}.probe-hold{touch-action:none;user-select:none}.room-reset{display:block;margin-top:16px}
+.room-dialog {box-sizing:border-box;width:min(94vw,580px);max-height:84dvh;overflow:auto;margin:auto;padding:clamp(18px,4vw,30px);border:1px solid #48829a;color:#d9ebf0;background:#0d202d;font-size:16px;line-height:1.6}
+.room-dialog::backdrop {background:#02080edb}.room-dialog h3{color:#99e4ee;margin:16px 0 4px}.room-dialog p{margin:8px 0 14px}
+.module-body .key-demo {overflow:visible;padding:0}.room-sheet .study-actions label{align-self:center}
+@media(max-width:550px){.room-modules button{padding:7px 9px}.room-sheet .study-columns{gap:2px}.room-sheet .study-column{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.room-sheet,.module-body{animation:none}}
+
+.guide-download {display:inline-block;margin-top:10px;color:#99dfed;text-underline-offset:3px}
