@@ -166,6 +166,7 @@ describe('finite tolerance lock model', () => {
     expect(state.pins.every((pin) => pin.state === 'set')).toBe(true)
     expect(state.unlocked).toBe(true)
     expect(state.coreAngle).toBe(90)
+    expect(pressSeconds(state, 1, 0).time).toBe(state.time)
 
     state = setTolerance(state, 12)
     expect(state.unlocked).toBe(false)

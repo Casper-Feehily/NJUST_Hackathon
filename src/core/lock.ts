@@ -244,17 +244,17 @@ export function stepLock(input: LockState, dt: number, pressure: number): TickRe
   const delta = clamp(dt, 0, 1 / 20)
   const push = clamp(pressure, 0, 1)
   const events: LockEvent[] = []
+  if (state.unlocked) {
+    state.coreAngle = 90
+    return { state, events }
+  }
+
   state.time += delta
 
   const sync = () => {
     const synced = syncStates(state)
     state.pins = synced.pins
     state.coreAngle = synced.coreAngle
-  }
-
-  if (state.unlocked) {
-    state.coreAngle = 90
-    return { state, events }
   }
 
   if (state.torque < TORQUE_FLOOR && state.falseSetActive) {
