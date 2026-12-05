@@ -779,6 +779,66 @@ input:focus-visible,
   border-radius: 50%;
 }
 
+.pin-lessons {
+  flex: none;
+}
+
+.pin-lesson {
+  padding: 6px 9px;
+  border: 1px solid;
+  border-left-width: 3px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.pin-lessons .pin-lesson {
+  margin: 0 10px 7px;
+}
+
+.pin-lesson--set {
+  border-color: #327e69;
+  border-left-color: var(--mint);
+  background: #0d2826;
+  color: #d0eee4;
+}
+
+.pin-lesson--overset {
+  border-color: #795e2b;
+  border-left-color: var(--amber);
+  background: #211c12;
+  color: #fff0c7;
+}
+
+.pin-lesson--diagram-copy {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.overset-annotation {
+  pointer-events: none;
+}
+
+.overset-annotation line {
+  stroke: var(--amber);
+  stroke-width: 1;
+}
+
+.overset-annotation circle {
+  fill: var(--amber);
+}
+
+.overset-annotation .pin-lesson {
+  margin: 0;
+  padding: 12px 15px;
+  border-width: 1px 1px 1px 4px;
+  border-radius: 6px;
+  font-size: 23px;
+}
+
 .experiment-discovery {
   display: flex;
   flex: none;
@@ -1165,31 +1225,44 @@ input:focus-visible,
   gap: 10px;
 }
 
-.torque-dial {
-  position: relative;
-  width: 104px;
-  height: 112px;
-  cursor: ns-resize;
-  touch-action: none;
+.torque-face {
+  width: 100%;
+  max-width: 104px;
+  margin: 0;
 }
 
-.torque-dial svg {
+.torque-face svg {
   display: block;
-  width: 104px;
-  height: 104px;
+  width: 100%;
+  height: auto;
 }
 
-.dial-grip {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  color: #456b7e;
-  font-family: "SFMono-Regular", Menlo, Consolas, monospace;
-  font-size: 6px;
+.torque-face figcaption {
+  color: #90aebc;
+  font-size: 8px;
   line-height: 1.35;
   text-align: center;
-  letter-spacing: 0.4px;
+}
+
+.torque-face__rotor,
+.torque-face__tool {
+  transform-origin: 120px 122px;
+  transition: transform 120ms ease-out;
+}
+
+.torque-face[data-unlocked="true"] .torque-face__rotor {
+  transition-duration: 210ms;
+  transition-timing-function: cubic-bezier(0.18, 0.72, 0.32, 1);
+}
+
+.torque-angle {
+  color: #b1ccd9;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.torque-angle[data-counter="true"] {
+  color: #c3a9ff;
 }
 
 .torque-readout {
@@ -1811,6 +1884,74 @@ input:focus-visible,
   background: var(--violet);
   box-shadow: 0 0 7px var(--violet);
   transform: translateX(16px);
+}
+
+.sound-guide {
+  flex: none;
+  margin: 0 12px;
+  padding: 8px 0 9px;
+  border-bottom: 1px solid #234858;
+}
+
+.sound-guide .section-title {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.sound-guide .section-title h3 {
+  color: #d9eff7;
+  font-size: 12px;
+}
+
+.sound-guide .sound-guide-muted {
+  color: #a8c5d0;
+  font-family: inherit;
+  font-size: 9px;
+}
+
+.sound-guide-samples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.sound-guide-samples button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 44px;
+  padding: 4px 2px;
+  gap: 2px;
+  border: 1px solid #2a4d60;
+  background: #0a1d2a;
+  color: #d9edf5;
+  cursor: pointer;
+}
+
+.sound-guide-samples button:hover,
+.sound-guide-samples button:active {
+  border-color: var(--accent);
+  background: #133445;
+}
+
+.sound-guide-samples strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.sound-guide-samples svg {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  color: var(--accent);
+}
+
+.sound-guide-samples small {
+  color: #a2c2cf;
+  font-size: 9px;
 }
 
 .blind-status {
@@ -2490,12 +2631,6 @@ input:focus-visible,
   .torque-layout {
     grid-template-columns: 94px minmax(0, 1fr);
   }
-
-  .torque-dial,
-  .torque-dial svg {
-    width: 91px;
-    height: 98px;
-  }
 }
 
 @media (max-width: 960px) {
@@ -2557,6 +2692,18 @@ input:focus-visible,
   .xray-legend {
     gap: 3px 10px;
     font-size: 10px;
+  }
+
+  .pin-lesson--diagram-copy {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .overset-annotation foreignObject {
+    display: none;
   }
 
   .workspace .console-panel,
@@ -2669,18 +2816,8 @@ input:focus-visible,
     margin-top: 3px;
   }
 
-  .torque-dial {
-    height: 99px;
-  }
-
-  .torque-dial,
-  .torque-dial svg {
-    width: 92px;
-    height: 92px;
-  }
-
-  .dial-grip {
-    display: none;
+  .torque-face svg {
+    height: 96px;
   }
 
   .big-readout {

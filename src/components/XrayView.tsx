@@ -1,6 +1,7 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
-import type { LockState, PinModel } from '../core/lock'
+import { TORQUE_FLOOR, type LockState, type PinModel } from '../core/lock'
 import { PIN_STATE_LABEL, stateColor } from '../data/stages'
+import type { PinLesson } from '../hooks/useLockEngine'
 import {
   DRIVER_HEIGHT, PIN_REST_BOTTOM, PIN_X, SHEAR_Y, SPRING_START, TRAVEL, XrayDriverPin, XrayFrame, XrayLowerPin,
   XrayPinChannel, XrayShearLine, XraySpring,
@@ -15,13 +16,16 @@ interface XrayViewProps {
   onSelectPin: (id: number) => void
   onPressure: (value: number) => void
   onRelease: () => void
+  pinLessons: PinLesson[]
   onExplainDeadlock?: () => void
 }
 
 const DEADLOCK_OBSERVATION = '发现了吗？5 根弹子同时卡住，谁也先到不了剪切线。'
+const SET_NOTE = '咔哒！微小的错位让锁芯转出了一道台阶，上弹子被稳稳托住了，所以松手也不会掉。'
+const OVERSET_NOTE = `金色下弹子跨过了剪切线把锁芯卡死了——把扭矩拉到 ${TORQUE_FLOOR}% 以下让它掉下来重来。`
 
 export function XrayView({
-  state, pressure, blind, showStructure, onToggleStructure, onSelectPin, onPressure, onRelease, onExplainDeadlock,
+  state, pressure, blind, showStructure, onToggleStructure, onSelectPin, onPressure, onRelease, pinLessons, onExplainDeadlock,
 }: XrayViewProps) {
   const svgRef = useRef<SVGSVGElement>(null)
   const dragRef = useRef<{ pointerId: number; startY: number } | null>(null)
@@ -32,6 +36,10 @@ export function XrayView({
   const { gapY, keyBottom } = pinHeights(selected, TRAVEL[selectedIndex])
   const tipY = Math.min(478, keyBottom + 2)
   const showAnnotations = showStructure && !blind
+  const setLesson = pinLessons.find((lesson) => lesson.type === 'set')
+  const oversetLesson = pinLessons.find((lesson) => lesson.type === 'overset')
+  const oversetPin = oversetLesson && state.pins[oversetLesson.pinId - 1]
+  const showOversetAnnotation = !blind && oversetPin?.state === 'overset'
 
   function pinFromPointer(event: ReactPointerEvent<HTMLDivElement>): number {
     const transform = svgRef.current?.getScreenCTM()
@@ -144,7 +152,10 @@ export function XrayView({
               strokeWidth="1"
             />
           ))}
-          {showAnnotations && <StructureAnnotations x={pinX} gapY={gapY} keyBottom={keyBottom} tipY={tipY} />}
+          {showAnnotations && (!showOversetAnnotation || oversetPin?.id !== selected.id) && (
+            <StructureAnnotations x={pinX} gapY={gapY} keyBottom={keyBottom} tipY={tipY} />
+          )}
+          {showOversetAnnotation && <OversetAnnotation pin={oversetPin} />}
         </svg>
 
         <div className="xray-state-badge" style={{ borderColor: `${selectedColor}66` }}>
@@ -182,8 +193,44 @@ export function XrayView({
           </button>
         </div>
       )}
+      <div className="pin-lessons" role="status" aria-relevant="additions">
+        {setLesson && <p className="pin-lesson pin-lesson--set" data-pin-lesson="set">{SET_NOTE}</p>}
+        {oversetLesson && (
+          <p className={`pin-lesson pin-lesson--overset ${showOversetAnnotation ? 'pin-lesson--diagram-copy' : ''}`}>
+            {showOversetAnnotation && <strong>P-{String(oversetLesson.pinId).padStart(2, '0')} · </strong>}
+            {OVERSET_NOTE}
+          </p>
+        )}
+      </div>
       <StateLegend zeroTolerance={state.tolerance === 0} />
     </section>
+  )
+}
+
+function OversetAnnotation({ pin }: { pin: PinModel }) {
+  const index = pin.id - 1
+  const x = PIN_X[index]
+  const { gapY } = pinHeights(pin, TRAVEL[index])
+  const y = gapY + 17
+  const width = 385
+  const right = x <= 490
+  const edge = x + (right ? 46 : -46)
+
+  return (
+    <g className="overset-annotation" aria-hidden="true">
+      <line x1={x} y1={y} x2={edge} y2={y} vectorEffect="non-scaling-stroke" />
+      <circle cx={x} cy={y} r="5" />
+      <foreignObject
+        x={right ? edge : edge - width}
+        y={y - 20}
+        width={width}
+        height="125"
+        data-pin-lesson="overset"
+        data-pin-id={pin.id}
+      >
+        <p className="pin-lesson pin-lesson--overset">{OVERSET_NOTE}</p>
+      </foreignObject>
+    </g>
   )
 }
 

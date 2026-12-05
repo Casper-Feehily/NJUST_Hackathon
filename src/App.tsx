@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { soundEngine } from './audio/SoundEngine'
 import { CompletionOverlay } from './components/CompletionOverlay'
-import { ControlPanel } from './components/ControlPanel'
+import { ControlPanel, type BlindSound } from './components/ControlPanel'
 import { KeyDemo } from './components/KeyDemo'
 import { MicroscopeView } from './components/MicroscopeView'
 import { PrincipleModal } from './components/PrincipleModal'
@@ -9,6 +9,8 @@ import { TopBar } from './components/TopBar'
 import { XrayView } from './components/XrayView'
 import { STAGES } from './data/stages'
 import { useLockEngine } from './hooks/useLockEngine'
+
+const COMPLETION_REVEAL_MS = 350
 
 export default function App() {
   const [stage, setStage] = useState(0)
@@ -28,15 +30,17 @@ export default function App() {
     })
   }, [])
 
-  const handleComplete = useCallback((finishedStage: number) => {
-    markCompleted(finishedStage)
-    setCompletionOpen(true)
-  }, [markCompleted])
-
   const completeDemo = useCallback(() => markCompleted(0), [markCompleted])
 
-  const engine = useLockEngine({ stage, onComplete: handleComplete })
+  const engine = useLockEngine({ stage, onComplete: markCompleted })
   const { setPressure, release, selectPin } = engine
+  const unlocked = engine.state.unlocked
+
+  useEffect(() => {
+    if (stage === 0 || !unlocked) return
+    const timer = window.setTimeout(() => setCompletionOpen(true), COMPLETION_REVEAL_MS)
+    return () => window.clearTimeout(timer)
+  }, [stage, unlocked])
 
   useEffect(() => {
     soundEngine.setMuted(muted)
@@ -102,6 +106,14 @@ export default function App() {
 
   const openComparison = () => openPrinciple('experiment')
 
+  const playBlindSound = (sound: BlindSound) => {
+    if (muted) {
+      soundEngine.setMuted(false)
+      setMuted(false)
+    }
+    soundEngine[sound]()
+  }
+
   const finishPrinciple = () => {
     markCompleted(1)
     changeStage(2)
@@ -152,6 +164,7 @@ export default function App() {
               onSelectPin={engine.selectPin}
               onPressure={engine.setPressure}
               onRelease={engine.release}
+              pinLessons={engine.pinLessons}
               onExplainDeadlock={engine.deadlockDiscovered ? openComparison : undefined}
             />
           </div>
@@ -161,6 +174,7 @@ export default function App() {
             queue={engine.queue}
             stage={stage}
             blind={isBlind}
+            muted={muted}
             onTorque={engine.setTorque}
             onSelectPin={engine.selectPin}
             onPressure={engine.setPressure}
@@ -168,6 +182,7 @@ export default function App() {
             onTolerance={engine.setTolerance}
             onSpool={engine.toggleSpool}
             onToggleBlind={() => setBlind((current) => !current)}
+            onPreviewSound={playBlindSound}
             onReset={engine.reset}
             onExplain={openComparison}
             highlightExplanation={engine.deadlockDiscovered}

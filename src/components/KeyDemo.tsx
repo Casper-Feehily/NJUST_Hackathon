@@ -3,6 +3,7 @@ import {
   DRIVER_HEIGHT, PIN_REST_BOTTOM, PIN_X, SHEAR_Y, SPRING_START, TRAVEL, XrayDriverPin,
   XrayFrame, XrayLowerPin, XrayPinChannel, XrayShearLine, XraySpring,
 } from './XrayArtwork'
+import { LockFace } from './LockFace'
 import './KeyDemo.css'
 
 const INSERT_MS = 2800
@@ -169,15 +170,9 @@ export function KeyDemo({ onStartExperiment, onComplete }: {
           <figure className="instrument-panel key-demo__view">
             <figcaption className="key-demo__caption">正视图 · 锁芯转动</figcaption>
             <svg className="key-demo__drawing" viewBox="0 0 240 246" aria-hidden="true">
-              <circle cx="120" cy="122" r="85" fill="#0b1c28" stroke="#315769" strokeWidth="2" />
-              <circle cx="120" cy="122" r="65" fill="#040a12" stroke="#416274" />
-              <path d="M120 43v11m79 68h-11m-68 79v-11m-79-68h11" stroke="#7296a8" strokeWidth="2" />
-              <g className="key-demo__plug">
-                <circle cx="120" cy="122" r="58" fill="#15354a" stroke="#6bacc4" strokeWidth="2" />
-                <path d="M120 70v10" stroke="#d3f5ff" strokeWidth="3" strokeLinecap="round" />
-                <path d="M113 94h14v22l-5 5v27h-12v-28l3-6Z" fill="#050c13" stroke="#7eaabd" strokeWidth="1.5" />
+              <LockFace plugClassName="key-demo__plug">
                 <path className="key-demo__inserted" d="M117 98h6v16l-5 5v25h-4v-23l3-6Z" fill="#ffd47a" />
-              </g>
+              </LockFace>
               <path className="key-demo__turn-arrow" d="M120 23a99 99 0 0 1 99 99m-7-10 7 10 7-10" />
             </svg>
             <p className="key-demo__plug-state" data-unlocked={unlocked}>

@@ -18,12 +18,20 @@ interface UseLockEngineOptions {
   onComplete?: (stage: number) => void
 }
 
+export interface PinLesson {
+  type: 'set' | 'overset'
+  pinId: number
+}
+
 const DEADLOCK_DISCOVERY_SECONDS = 1.5
+const SET_LESSON_MS = 7000
 
 export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
   const config = STAGE_CONFIGS[Math.max(1, stage) - 1]
   const [state, setState] = useState<LockState>(() => createLock(config))
   const [deadlockDiscovered, setDeadlockDiscovered] = useState(false)
+  const [pinLessons, setPinLessons] = useState<PinLesson[]>([])
+  const seenLessons = useRef(new Set<PinLesson['type']>())
   const stateRef = useRef(state)
   const targetPressure = useRef(0)
   const pressure = useRef(0)
@@ -43,6 +51,7 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
     pressure.current = 0
     deadlockAttemptTime.current = 0
     setDeadlockDiscovered(false)
+    setPinLessons([])
     wasPressing.current = false
     completionRef.current = false
     commit(createLock(config))
@@ -51,6 +60,15 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
   useEffect(() => {
     resetEngine()
   }, [stage, resetEngine])
+
+  const setLesson = pinLessons.find((lesson) => lesson.type === 'set')
+  useEffect(() => {
+    if (!setLesson) return
+    const timer = window.setTimeout(() => {
+      setPinLessons((current) => current.filter((lesson) => lesson !== setLesson))
+    }, SET_LESSON_MS)
+    return () => window.clearTimeout(timer)
+  }, [setLesson])
 
   useEffect(() => {
     if (stage === 0) return
@@ -78,6 +96,15 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
       stateRef.current = result.state
       setState(result.state)
       handleEvents(result.events)
+
+      for (const { type, pinId } of result.events) {
+        if (type === 'recover') {
+          setPinLessons((current) => current.filter((lesson) => lesson.type !== 'overset' || lesson.pinId !== pinId))
+        } else if ((type === 'set' || type === 'overset') && pinId !== undefined && !seenLessons.current.has(type)) {
+          seenLessons.current.add(type)
+          setPinLessons((current) => [...current, { type, pinId }])
+        }
+      }
 
       // The slight elastic movement still counts as a blocked attempt.
       if (
@@ -135,6 +162,7 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
 
   const setTolerance = useCallback(
     (value: number) => {
+      setPinLessons([])
       commit(setToleranceModel(stateRef.current, value))
       soundEngine.init()
     },
@@ -143,6 +171,7 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
 
   const toggleSpool = useCallback(
     (enabled: boolean) => {
+      setPinLessons([])
       commit(toggleSpoolModel(stateRef.current, enabled))
       soundEngine.falseSet()
     },
@@ -157,6 +186,7 @@ export function useLockEngine({ stage, onComplete }: UseLockEngineOptions) {
   return {
     state,
     deadlockDiscovered,
+    pinLessons,
     pressure: pressure.current,
     queue: getQueue(state),
     setTorque,

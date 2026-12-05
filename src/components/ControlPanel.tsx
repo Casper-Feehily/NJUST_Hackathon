@@ -1,6 +1,6 @@
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
 import { TORQUE_CEILING, TORQUE_FLOOR, type LockState } from '../core/lock'
 import { PIN_ORDER, PIN_STATE_LABEL, stateColor } from '../data/stages'
+import { TorqueFace } from './LockFace'
 
 interface ControlPanelProps {
   state: LockState
@@ -8,6 +8,7 @@ interface ControlPanelProps {
   queue: number[]
   stage: number
   blind: boolean
+  muted: boolean
   onTorque: (value: number) => void
   onSelectPin: (id: number) => void
   onPressure: (value: number) => void
@@ -15,6 +16,7 @@ interface ControlPanelProps {
   onTolerance: (value: number) => void
   onSpool: (enabled: boolean) => void
   onToggleBlind: () => void
+  onPreviewSound: (sound: BlindSound) => void
   onReset: () => void
   onExplain: () => void
   highlightExplanation: boolean
@@ -26,12 +28,21 @@ const TORQUE_ZONES = [
   { label: '太紧', detail: '全卡死', english: 'JAM', color: '#a98cff' },
 ]
 
+const BLIND_SOUNDS = [
+  { sound: 'springTick', label: '松动弹跳声', resistance: '阻力较低' },
+  { sound: 'setClick', label: '就位咔哒声', resistance: '阻力骤降' },
+  { sound: 'overset', label: '顶过头闷响', resistance: '阻力升高并卡住' },
+] as const
+
+export type BlindSound = typeof BLIND_SOUNDS[number]['sound']
+
 export function ControlPanel({
   state,
   pressure,
   queue,
   stage,
   blind,
+  muted,
   onTorque,
   onSelectPin,
   onPressure,
@@ -39,6 +50,7 @@ export function ControlPanel({
   onTolerance,
   onSpool,
   onToggleBlind,
+  onPreviewSound,
   onReset,
   onExplain,
   highlightExplanation,
@@ -62,6 +74,28 @@ export function ControlPanel({
         </div>
       </div>
 
+      {stage === 4 && (
+        <section className="sound-guide" aria-labelledby="sound-guide-title">
+          <div className="section-title">
+            <h3 id="sound-guide-title">声音与阻力图鉴</h3>
+            {muted && <span className="sound-guide-muted">试听会开启声音</span>}
+          </div>
+          <div className="sound-guide-samples">
+            {BLIND_SOUNDS.map(({ sound, label, resistance }) => (
+              <button type="button" key={sound} onClick={() => onPreviewSound(sound)}>
+                <strong>
+                  <svg viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M3 1.5 10 6l-7 4.5z" fill="currentColor" />
+                  </svg>
+                  {label}
+                </strong>
+                <small>{resistance}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="console-scroll">
         <section className="control-section torque-section">
           <div className="section-title">
@@ -70,21 +104,20 @@ export function ControlPanel({
             <em>TORQUE</em>
           </div>
           <div className="torque-layout">
-            <TorqueDial
-              value={state.torque}
-              color={torqueColor}
-              counter={state.counterRotation}
-              onChange={onTorque}
-            />
+            <TorqueFace state={state} color={torqueColor} blind={blind} />
             <div className="torque-readout">
               <div className="big-readout" style={{ color: torqueColor }}>
                 {Math.round(state.torque)}
                 <small>%</small>
               </div>
-              <div className="readout-caption">旋转力度</div>
-              {state.counterRotation > 0.02 && (
-                <div className="readout-caption" style={{ color: '#c3a9ff' }}>
-                  锁芯反转 −{(state.counterRotation * 4).toFixed(1)}°
+              <div className="readout-caption">顺时针施力</div>
+              {(!blind || state.unlocked) && (
+                <div className="torque-angle" data-counter={state.counterRotation > 0.02}>
+                  {state.unlocked
+                    ? '已解锁 · 90°'
+                    : state.counterRotation > 0.02
+                      ? `扳手被顶回 · 回到 ${state.coreAngle.toFixed(1)}°`
+                      : `${state.falseSetActive ? '假开启' : '锁芯角度'} · ${state.coreAngle.toFixed(1)}°`}
                 </div>
               )}
               <div className="torque-zone">
@@ -287,7 +320,7 @@ export function ControlPanel({
             )}
             {state.spoolEnabled && normalsSet && spool && spool.state !== 'set' && (
               <p className="control-hint violet">
-                假开启：细腰卡住后锁芯会多转 4°。继续上顶会反推扭矩；把扭矩松到 28% 以下，再顺势越过。
+                假开启：细腰卡住后锁芯会转至 4°。继续上顶会反推扭矩；把扭矩松到 28% 以下，再顺势越过。
               </p>
             )}
           </section>
@@ -338,99 +371,6 @@ export function ControlPanel({
       )}
     </aside>
   )
-}
-
-function TorqueDial({
-  value,
-  color,
-  counter,
-  onChange,
-}: {
-  value: number
-  color: string
-  counter: number
-  onChange: (value: number) => void
-}) {
-  const drag = useRef<{ pointerId: number; startY: number; startValue: number } | null>(null)
-  const angle = -132 + value * 2.64 - counter * 26
-
-  function down(event: ReactPointerEvent<HTMLDivElement>) {
-    event.currentTarget.setPointerCapture(event.pointerId)
-    drag.current = { pointerId: event.pointerId, startY: event.clientY, startValue: value }
-  }
-
-  function move(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!drag.current || drag.current.pointerId !== event.pointerId) return
-    const delta = drag.current.startY - event.clientY
-    onChange(Math.max(0, Math.min(100, Math.round(drag.current.startValue + delta * 1.25))))
-  }
-
-  function up(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-    drag.current = null
-  }
-
-  return (
-    <div
-      className="torque-dial"
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={up}
-      role="slider"
-      aria-label="扭矩旋钮"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={value}
-      tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === 'ArrowUp' || event.key === 'ArrowRight') onChange(Math.min(100, value + 2))
-        if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') onChange(Math.max(0, value - 2))
-      }}
-    >
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <circle cx="60" cy="60" r="47" fill="#07131e" stroke="#18384c" strokeWidth="8" />
-        {Array.from({ length: 25 }).map((_, index) => {
-          const tickAngle = (-132 + index * 11) * (Math.PI / 180)
-          const inner = index % 5 === 0 ? 36 : 40
-          return (
-            <line
-              key={index}
-              x1={60 + Math.cos(tickAngle) * inner}
-              y1={60 + Math.sin(tickAngle) * inner}
-              x2={60 + Math.cos(tickAngle) * 45}
-              y2={60 + Math.sin(tickAngle) * 45}
-              stroke={index % 5 === 0 ? '#7ea2b4' : '#315064'}
-              strokeWidth={index % 5 === 0 ? 1.4 : 0.8}
-            />
-          )
-        })}
-        <path d="M 16.8 94 A 56 56 0 1 1 103.2 94" fill="none" stroke="#18394c" strokeWidth="2" />
-        <path d={arcPath(value)} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" />
-        <g transform={`rotate(${angle} 60 60)`}>
-          <line x1="60" y1="60" x2="60" y2="27" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx="60" cy="27" r="3.2" fill={color} />
-        </g>
-        <circle cx="60" cy="60" r="13" fill="#0c1b27" stroke="#31566c" />
-        <circle cx="60" cy="60" r="4" fill={color} />
-      </svg>
-      <span className="dial-grip">拖动旋钮<br />或下拉推杆</span>
-    </div>
-  )
-}
-
-function arcPath(value: number): string {
-  const start = (-132 * Math.PI) / 180
-  const end = ((-132 + value * 2.64) * Math.PI) / 180
-  const radius = 52
-  const x1 = 60 + Math.cos(start) * radius
-  const y1 = 60 + Math.sin(start) * radius
-  const x2 = 60 + Math.cos(end) * radius
-  const y2 = 60 + Math.sin(end) * radius
-  const largeArc = value * 2.64 > 180 ? 1 : 0
-  return `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2}`
 }
 
 function SegmentGauge({ value, color, time }: { value: number; color: string; time: number }) {

@@ -118,7 +118,7 @@ function liveObservation(stage: number, state: LockState): string {
     return `P-${state.pins.find((pin) => pin.state === 'overset')?.id} 被顶过剪切线卡死：锁芯停止转动，把扭矩松到 10% 以下重来。`
   }
   if (state.pins.some((pin) => pin.state === 'falseSet')) {
-    return '工字弹子细腰落入剪切线：假开启让锁芯多转 4°，继续上顶会反推扭矩，顺势放松越过它。'
+    return '工字弹子细腰落入剪切线：假开启时锁芯转至 4°，继续上顶会反推扳手。'
   }
   if (state.torque > 75) {
     return '扭矩越过 75%：最大静摩擦力超过探针推力，受力弹子进入深紫过载锁死。'
